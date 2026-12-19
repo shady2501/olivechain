@@ -32,6 +32,7 @@
     "postmigrate": "node scripts/sync-abi.js",
     "sync-abi": "node scripts/sync-abi.js",
     "seed": "truffle exec scripts/seed.js --network development",
+    "demo": "truffle exec scripts/demo.js --network development",
     "copy-web3": "node scripts/copy-web3.js",
     "postinstall": "node scripts/copy-web3.js",
     "serve": "http-server src -p 8080 -c-1"

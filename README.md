@@ -58,6 +58,7 @@ migrations/               scripts de déploiement Truffle (ordonnés)
 test/                     tests unitaires des contrats (Mocha/Chai + truffle-assertions)
 scripts/
   seed.js                 enregistre les acteurs de démonstration
+  demo.js                 crée des lots de démonstration avec un parcours réaliste
   sync-abi.js             copie les ABI et adresses déployées vers src/abi/
   copy-web3.js            copie web3.min.js vers src/lib/
 src/
@@ -92,6 +93,7 @@ npm run chain
 npm test              # tests des contrats
 npm run migrate       # déploie les contrats et synchronise src/abi/
 npm run seed          # enregistre les acteurs de démonstration
+npm run demo          # facultatif : crée 3 lots avec un parcours complet
 npm run serve         # http://localhost:8080
 ```
 
@@ -102,6 +104,7 @@ npm run serve         # http://localhost:8080
 | `npm test` | Lance les tests (nécessite `npm run chain`) |
 | `npm run migrate` | Redéploie les contrats et met à jour `src/abi/` |
 | `npm run seed` | Enregistre les acteurs de démonstration |
+| `npm run demo` | Crée 3 lots de démonstration (Sousse, Monastir, Mahdia) avec transferts, refus et incident |
 | `npm run serve` | Sert le frontend sur le port 8080 |
 
 > La blockchain Ganache est en mémoire. Après un redémarrage de `npm run chain`, relancez

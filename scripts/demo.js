@@ -1,0 +1,49 @@
+// Crée des lots de démonstration avec un parcours réaliste (à lancer après `npm run seed`).
+// Usage : npm run demo
+const SupplyChain = artifacts.require("SupplyChain");
+
+const day = (iso) => Math.floor(Date.parse(iso) / 1000);
+
+module.exports = async function (callback) {
+  try {
+    const [, producer, transporter, distributor, retailer] = await web3.eth.getAccounts();
+    const sc = await SupplyChain.deployed();
+    const nextId = async () => Number(await sc.nextBatchId());
+
+    const create = async (number, origin, qty, date) => {
+      const id = await nextId();
+      await sc.createBatch("Huile d'olive extra vierge", number, origin, qty, day(date), { from: producer });
+      console.log(`lot #${id} créé : ${number} (${origin})`);
+      return id;
+    };
+    const send = (id, from, to) => sc.initiateTransfer(id, to, { from });
+    const accept = (id, from) => sc.acceptTransfer(id, { from });
+
+    // Lot 1 : parcours complet jusqu'à la vente, avec un incident pendant le transport
+    const a = await create("SOU-2026-001", "Sousse, Sahel, Tunisia", 500, "2026-11-12");
+    await send(a, producer, transporter);
+    await accept(a, transporter);
+    await sc.reportIncident(a, "Température relevée à 31 °C dans le camion pendant 2 h", { from: transporter });
+    await send(a, transporter, distributor);
+    await accept(a, distributor);
+    await send(a, distributor, retailer);
+    await accept(a, retailer);
+    await sc.markAvailableForSale(a, { from: retailer });
+
+    // Lot 2 : livraison d'abord refusée, puis acceptée
+    const b = await create("MON-2026-014", "Monastir, Sahel, Tunisia", 320, "2026-11-20");
+    await send(b, producer, transporter);
+    await sc.rejectTransfer(b, "Bidons mal scellés", { from: transporter });
+    await send(b, producer, transporter);
+    await accept(b, transporter);
+    await send(b, transporter, distributor);
+
+    // Lot 3 : encore à l'huilerie
+    await create("MAH-2026-007", "Mahdia, Sahel, Tunisia", 750, "2026-12-02");
+
+    console.log("Démonstration prête : ouvrez traceability.html?id=1");
+    callback();
+  } catch (err) {
+    callback(err);
+  }
+};
