@@ -392,7 +392,7 @@ td.actions { width: 1%; }
   padding: 22px 24px;
 }
 .site-header nav { margin-left: auto; display: flex; gap: 6px; }
-.site-header nav a { padding: 8px 14px; border-radius: 999px; color: var(--leaf-700); text-decoration: none; font-weight: 500; }
+.site-header nav a { white-space: nowrap; padding: 8px 14px; border-radius: 999px; color: var(--leaf-700); text-decoration: none; font-weight: 500; }
 .site-header nav a:hover,
 .site-header nav a[aria-current="page"] { background: var(--sage-200); }
 
@@ -640,6 +640,8 @@ td.lot-cell { white-space: nowrap; }
   .route h3 { margin-top: 0; }
   .route p { margin-inline: 0; max-width: none; }
   .verify-form { flex-direction: column; }
+  .site-header nav { gap: 2px; }
+  .site-header nav a { padding: 8px 10px; }
   .site-header nav a:first-child { display: none; }
   .row-actions { justify-content: flex-start; }
   .split-row { grid-template-columns: 1fr 1fr; }
