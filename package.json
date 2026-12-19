@@ -26,6 +26,7 @@
   },
   "scripts": {
     "chain": "ganache --server.port 7545 --chain.chainId 1337 --chain.networkId 5777 --wallet.deterministic --wallet.totalAccounts 10 --wallet.defaultBalance 100",
+    "chain:lan": "ganache --server.port 7545 --chain.chainId 1337 --chain.networkId 5777 --wallet.deterministic --wallet.totalAccounts 10 --wallet.defaultBalance 100 --server.host 0.0.0.0",
     "compile": "truffle compile",
     "test": "truffle test",
     "migrate": "truffle migrate --reset --network development",
@@ -33,11 +34,12 @@
     "sync-abi": "node scripts/sync-abi.js",
     "seed": "truffle exec scripts/seed.js --network development",
     "demo": "truffle exec scripts/demo.js --network development",
-    "copy-web3": "node scripts/copy-web3.js",
-    "postinstall": "node scripts/copy-web3.js",
+    "copy-libs": "node scripts/copy-libs.js",
+    "postinstall": "node scripts/copy-libs.js",
     "serve": "http-server src -p 8080 -c-1"
   },
   "dependencies": {
+    "qrcode-generator": "^1.4.4",
     "web3": "^4.16.0"
   },
   "devDependencies": {
