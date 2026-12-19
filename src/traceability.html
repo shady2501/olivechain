@@ -3,29 +3,34 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Traçabilité — OliveChain</title>
+  <meta name="description" content="Vérifiez l'origine et le parcours d'un lot d'huile d'olive du Sahel tunisien.">
+  <title>Vérifier un lot — OliveChain</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gloock&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="index.html">🫒 OliveChain</a>
-    <nav>
-      <a href="dashboard.html">Mon espace</a>
-      <a href="traceability.html" class="active">Traçabilité</a>
+  <header class="site-header">
+    <a class="brand" href="index.html"><span class="leaf" aria-hidden="true"></span>OliveChain</a>
+    <nav aria-label="Navigation principale">
+      <a href="dashboard.html">Espace acteur</a>
+      <a href="traceability.html" aria-current="page">Vérifier un lot</a>
     </nav>
   </header>
 
-  <main class="container">
-    <section class="card">
-      <h1>Vérifier un produit</h1>
-      <p class="muted">Entrez l'identifiant du lot pour afficher son parcours complet, lu directement sur la blockchain.</p>
+  <main>
+    <section class="trace-head">
+      <h1>Vérifier un lot</h1>
+      <p>Le parcours affiché est lu directement sur la blockchain. Personne ne peut le modifier après coup.</p>
       <form id="search-form" class="search">
-        <input id="batch-id" type="number" min="1" placeholder="ID du lot (ex. 1)" required>
-        <button class="btn" type="submit">Rechercher</button>
-        <label class="check"><input type="checkbox" id="show-status"> afficher les changements de statut</label>
+        <label class="visually-hidden" for="batch-id">Numéro de lot</label>
+        <input id="batch-id" type="number" min="1" inputmode="numeric" placeholder="Numéro de lot, ex. 1" required>
+        <button class="btn btn-lg" type="submit">Voir le parcours</button>
+        <label class="check"><input type="checkbox" id="show-status"> Afficher aussi les changements de statut</label>
       </form>
     </section>
-    <div id="result"></div>
+    <div class="trace-body" id="result"></div>
   </main>
 
   <script src="lib/web3.min.js"></script>

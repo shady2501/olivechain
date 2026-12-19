@@ -1,5 +1,5 @@
 // Page publique : recherche d'un lot et reconstruction de son parcours à partir des événements.
-import { ROLES, STATUSES, statusBadge, roleBadge, fmtDate, shortAddr, escapeHtml, errMsg } from "./app.js";
+import { ROLES, STATUSES, statusBadge, fmtDate, shortAddr, escapeHtml, errMsg } from "./app.js";
 import { hasMetaMask } from "./wallet.js";
 import { loadContracts, readBatch, readActor, READ_ONLY_RPC } from "./contract.js";
 
@@ -14,34 +14,38 @@ async function actor(addr) {
   return actorCache.get(addr);
 }
 
+/** « Huilerie du Sahel (producteur) » avec l'adresse en infobulle. */
 async function who(addr) {
   const a = await actor(addr);
-  return `<strong>${escapeHtml(a.name || shortAddr(addr))}</strong> ${roleBadge(a.role)} <small class="muted" title="${addr}">${shortAddr(addr)}</small>`;
+  const label = escapeHtml(a.organization || a.name || shortAddr(addr));
+  return `<span class="who" title="${addr}">${label}</span> <span class="muted">(${ROLES[a.role].toLowerCase()})</span>`;
 }
 
 async function describe(ev) {
   const v = ev.returnValues;
   switch (ev.event) {
     case "BatchCreated":
-      return { icon: "🌱", title: "Lot créé", body: `par ${await who(v.producer)}` };
+      return { cls: "tl-created", title: "Lot enregistré à l'huilerie", body: `par ${await who(v.producer)}` };
     case "BatchTransferred":
-      return { icon: "📤", title: "Transfert initié", body: `${await who(v.from)} → ${await who(v.to)}` };
+      return { cls: "tl-transfer", title: "Lot expédié", body: `de ${await who(v.from)} à ${await who(v.to)}` };
     case "BatchReceived":
-      return { icon: "📥", title: "Réception confirmée", body: `par ${await who(v.to)} (de ${await who(v.from)})` };
+      return { cls: "tl-received", title: "Réception confirmée", body: `par ${await who(v.to)}` };
     case "BatchRejected":
-      return { icon: "⛔", title: "Transfert rejeté", body: `par ${await who(v.to)} — motif : « ${escapeHtml(v.reason)} »`, cls: "warn" };
+      return { cls: "tl-rejected", title: "Livraison refusée", body: `par ${await who(v.to)}, motif : « ${escapeHtml(v.reason)} »` };
     case "IncidentReported":
-      return { icon: "⚠️", title: "Incident signalé", body: `par ${await who(v.reporter)} : « ${escapeHtml(v.description)} »`, cls: "warn" };
-    case "BatchStatusUpdated":
-      return { icon: "🔄", title: `Statut : ${STATUSES[Number(v.status)]}`, body: "", cls: "minor" };
+      return { cls: "tl-incident", title: "Incident signalé", body: `« ${escapeHtml(v.description)} », par ${await who(v.reporter)}` };
+    case "BatchStatusUpdated": {
+      const s = Number(v.status);
+      return { cls: s === 3 ? "tl-sale" : "tl-status", title: s === 3 ? "Mis en vente" : `Statut : ${STATUSES[s].toLowerCase()}`, body: "" };
+    }
     default:
-      return { icon: "•", title: ev.event, body: "" };
+      return { cls: "tl-status", title: ev.event, body: "" };
   }
 }
 
 async function search(id) {
   const out = $("result");
-  out.innerHTML = `<section class="card">Recherche du lot #${id}…</section>`;
+  out.innerHTML = `<section class="card"><div class="skeleton"></div><div class="skeleton"></div></section>`;
   try {
     const b = await readBatch(contracts.supplyChain, id);
 
@@ -54,47 +58,51 @@ async function search(id) {
       .flat()
       .sort((a, c) => Number(a.blockNumber) - Number(c.blockNumber) || Number(a.logIndex) - Number(c.logIndex));
 
-    const showMinor = $("show-status").checked;
+    const showStatus = $("show-status").checked;
     const items = [];
     for (const ev of events) {
-      if (ev.event === "BatchStatusUpdated" && !showMinor) continue;
+      const isSale = ev.event === "BatchStatusUpdated" && Number(ev.returnValues.status) === 3;
+      if (ev.event === "BatchStatusUpdated" && !isSale && !showStatus) continue;
       const d = await describe(ev);
-      items.push(`<li class="${d.cls || ""}">
-        <span class="tl-icon">${d.icon}</span>
+      items.push(`<li class="${d.cls}">
+        <span class="tl-node"><span class="leaf" aria-hidden="true"></span></span>
         <div>
-          <div class="tl-title">${d.title} <small class="muted">${fmtDate(ev.returnValues.timestamp)}</small></div>
-          ${d.body ? `<div>${d.body}</div>` : ""}
-          <small class="muted">bloc ${ev.blockNumber} · tx <code title="${ev.transactionHash}">${shortAddr(ev.transactionHash)}</code></small>
+          <p class="tl-title">${d.title}<time>${fmtDate(ev.returnValues.timestamp)}</time></p>
+          ${d.body ? `<p class="tl-body">${d.body}</p>` : ""}
+          <p class="tl-meta">Bloc ${ev.blockNumber}, transaction <code title="${ev.transactionHash}">${shortAddr(ev.transactionHash)}</code></p>
         </div>
       </li>`);
     }
 
     const incidents = events.filter((e) => e.event === "IncidentReported").length;
-    const transfers = events.filter((e) => e.event === "BatchReceived").length;
+    const handovers = events.filter((e) => e.event === "BatchReceived").length;
 
     out.innerHTML = `
-      <section class="card">
-        <h2>${escapeHtml(b.productName)} <small class="muted">#${b.id} · ${escapeHtml(b.batchNumber)}</small></h2>
-        <dl class="details">
-          <dt>Statut</dt><dd>${statusBadge(b.status)}</dd>
-          <dt>Origine</dt><dd>${escapeHtml(b.origin)}</dd>
-          <dt>Quantité</dt><dd>${b.quantity}</dd>
-          <dt>Production</dt><dd>${fmtDate(b.productionDate, false)}</dd>
-          <dt>Producteur</dt><dd>${await who(b.producer)}</dd>
-          <dt>Détenteur actuel</dt><dd>${await who(b.currentHolder)}</dd>
-          <dt>Transferts confirmés</dt><dd>${transfers}</dd>
-          <dt>Incidents</dt><dd>${incidents ? `<span class="badge off">${incidents}</span>` : "0"}</dd>
-        </dl>
-      </section>
-      <section class="card">
-        <h2>Parcours du produit</h2>
-        <ol class="timeline">${items.join("")}</ol>
-      </section>`;
+      <div class="trace-grid">
+        <section class="card lot-sheet" aria-label="Fiche du lot">
+          <p class="product">${escapeHtml(b.productName)}</p>
+          <p class="origin">${escapeHtml(b.origin)}</p>
+          <span class="number">Lot #${b.id}, ${escapeHtml(b.batchNumber)}</span>
+          <dl class="details">
+            <dt>Statut</dt><dd>${statusBadge(b.status)}</dd>
+            <dt>Quantité</dt><dd>${b.quantity} litres</dd>
+            <dt>Trituration</dt><dd>${fmtDate(b.productionDate, false)}</dd>
+            <dt>Producteur</dt><dd>${await who(b.producer)}</dd>
+            <dt>Détenu par</dt><dd>${await who(b.currentHolder)}</dd>
+            <dt>Remises confirmées</dt><dd>${handovers}</dd>
+            <dt>Incidents</dt><dd>${incidents ? `<span class="badge off">${incidents} signalé${incidents > 1 ? "s" : ""}</span>` : "Aucun"}</dd>
+          </dl>
+        </section>
+        <section class="card" aria-labelledby="journey-title">
+          <h2 id="journey-title">Parcours du lot</h2>
+          <ol class="timeline">${items.join("")}</ol>
+        </section>
+      </div>`;
   } catch (e) {
     const msg = errMsg(e);
-    out.innerHTML = `<section class="card error"><p>${
-      /does not exist/.test(msg) ? `Le lot #${escapeHtml(id)} n'existe pas.` : escapeHtml(msg)
-    }</p></section>`;
+    out.innerHTML = /does not exist/.test(msg)
+      ? `<section class="card"><h2>Aucun lot #${escapeHtml(id)}</h2><p class="hint">Vérifiez le numéro imprimé sur l'étiquette, puis réessayez.</p></section>`
+      : `<section class="card error"><h2>Lecture impossible</h2><p>${escapeHtml(msg)}</p></section>`;
   }
 }
 
@@ -104,12 +112,11 @@ async function main() {
   try {
     contracts = await loadContracts(provider);
   } catch (e) {
-    $("result").innerHTML = `<section class="card error"><p>${escapeHtml(e.message)}</p></section>`;
+    $("result").innerHTML = `<section class="card error"><h2>Blockchain injoignable</h2><p>${escapeHtml(e.message)}</p></section>`;
     return;
   }
 
-  const form = $("search-form");
-  form.addEventListener("submit", (e) => {
+  $("search-form").addEventListener("submit", (e) => {
     e.preventDefault();
     const id = $("batch-id").value.trim();
     if (id) {
