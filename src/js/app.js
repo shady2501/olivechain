@@ -4,8 +4,18 @@ export const ROLES = ["Aucun", "Administrateur", "Producteur", "Transporteur", "
 export const ROLE_KEYS = ["none", "admin", "producer", "transporter", "distributor", "retailer"];
 export const Role = { NONE: 0, ADMIN: 1, PRODUCER: 2, TRANSPORTER: 3, DISTRIBUTOR: 4, RETAILER: 5 };
 
-export const STATUSES = ["Créé", "En transit", "Reçu", "En vente"];
-export const STATUS_KEYS = ["created", "transit", "received", "sale"];
+export const STATUSES = ["Créé", "En transit", "Reçu", "En vente", "Réparti"];
+export const STATUS_KEYS = ["created", "transit", "received", "sale", "split"];
+export const Status = { CREATED: 0, IN_TRANSIT: 1, RECEIVED: 2, AVAILABLE_FOR_SALE: 3, SPLIT: 4 };
+
+/** Explication de chaque statut, affichée au survol des badges. */
+export const STATUS_HELP = [
+  "Le lot vient d'être enregistré à l'huilerie.",
+  "Le lot a été envoyé. Il attend la confirmation du destinataire.",
+  "Le destinataire a confirmé la réception du lot.",
+  "Le lot est disponible à la vente chez le détaillant.",
+  "Tout le contenu du lot a été réparti en lots plus petits.",
+];
 
 /** Rôle autorisé à recevoir un lot de la part de `role` (ordre strict). */
 export function nextRole(role) {
@@ -26,7 +36,50 @@ export function escapeHtml(s) {
 }
 
 export const roleBadge = (r) => `<span class="badge role-${ROLE_KEYS[Number(r)]}">${ROLES[Number(r)]}</span>`;
-export const statusBadge = (s) => `<span class="badge status-${STATUS_KEYS[Number(s)]}">${STATUSES[Number(s)]}</span>`;
+export const statusBadge = (s) =>
+  `<span class="badge status-${STATUS_KEYS[Number(s)]}" title="${STATUS_HELP[Number(s)]}">${STATUSES[Number(s)]}</span>`;
+
+// ---------------------------------------------------------------------------
+// Boîte de dialogue (remplace prompt/alert)
+// ---------------------------------------------------------------------------
+
+/**
+ * Ouvre une boîte de dialogue contenant un formulaire.
+ * @param opts.title    titre
+ * @param opts.intro    texte d'explication sous le titre
+ * @param opts.body     HTML des champs du formulaire
+ * @param opts.confirm  libellé du bouton de validation (verbe d'action)
+ * @param opts.danger   bouton de validation en style « danger »
+ * @param opts.onOpen   callback(dialog) pour ajouter de l'interactivité
+ * @returns {Promise<FormData|null>} les valeurs saisies, ou null si annulé
+ */
+export function openDialog({ title, intro = "", body = "", confirm = "Confirmer", danger = false, cancel = "Annuler", onOpen }) {
+  return new Promise((resolve) => {
+    const dlg = document.createElement("dialog");
+    dlg.className = "modal";
+    dlg.innerHTML = `
+      <form method="dialog">
+        <h2>${title}</h2>
+        ${intro ? `<p class="hint">${intro}</p>` : ""}
+        <div class="modal-body">${body}</div>
+        <div class="modal-actions">
+          ${cancel ? `<button class="btn btn-ghost" value="cancel" formnovalidate>${cancel}</button>` : ""}
+          ${confirm ? `<button class="btn ${danger ? "btn-danger-solid" : ""}" value="ok">${confirm}</button>` : ""}
+        </div>
+      </form>`;
+    document.body.appendChild(dlg);
+    const form = dlg.querySelector("form");
+    dlg.addEventListener("close", () => {
+      const ok = dlg.returnValue === "ok";
+      const data = ok ? new FormData(form) : null;
+      dlg.remove();
+      resolve(data);
+    });
+    onOpen?.(dlg);
+    dlg.showModal();
+    dlg.querySelector("input, select, textarea")?.focus();
+  });
+}
 
 // ---------------------------------------------------------------------------
 // Notifications
@@ -65,22 +118,28 @@ export function errMsg(e) {
   const all = `${raw} ${e.message || ""} ${e.cause?.message || ""} ${e.innerError?.message || ""}`;
   const m =
     all.match(/reverted with reason string '([^']+)'/) ||
-    all.match(/revert(?:ed)?:? ([^"\\]+?)(?:"|\\|$)/) ||
-    all.match(/"reason":"([^"]+)"/);
+    all.match(/"reason":"([^"]+)"/) ||
+    all.match(/revert ([A-Z][^"\\]+?)(?:"|\\|$)/);
   if (m) return `Le contrat a refusé l'opération : ${m[1].trim()}`;
+  if (/reverted by the EVM|out of gas/i.test(all)) return "La transaction a échoué sur la blockchain. Rien n'a été modifié.";
   return e.message || String(e);
 }
 
 /**
  * Envoie une transaction et gère les notifications.
+ * Le gaz est estimé avant la signature : une opération refusée par le contrat
+ * est signalée tout de suite, sans ouvrir MetaMask.
  * @param method  contract.methods.xxx(...)
  * @param from    adresse émettrice
  * @param label   résultat affiché en cas de succès (ex. « Lot envoyé »)
  */
 export async function sendTx(method, from, label) {
-  const pending = toast(`Confirmez la transaction dans MetaMask.`, "info", 0);
+  let pending;
   try {
-    const receipt = await method.send({ from });
+    const estimate = await method.estimateGas({ from });
+    pending = toast(`Confirmez la transaction dans MetaMask.`, "info", 0);
+    const gas = (BigInt(estimate) * 12n) / 10n; // marge de 20 %
+    const receipt = await method.send({ from, gas: gas.toString() });
     pending.remove();
     toast(
       `${escapeHtml(label)}<small>Inscrit au bloc ${receipt.blockNumber}, transaction ${shortAddr(receipt.transactionHash)}</small>`,
@@ -88,7 +147,7 @@ export async function sendTx(method, from, label) {
     );
     return receipt;
   } catch (e) {
-    pending.remove();
+    pending?.remove();
     console.error(e);
     toast(escapeHtml(errMsg(e)), "error", 9000);
     return null;
