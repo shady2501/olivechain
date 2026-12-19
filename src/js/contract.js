@@ -1,7 +1,8 @@
 // Chargement des contrats : ABI + adresse déployée (depuis src/abi/, générés par `npm run sync-abi`).
 /* global Web3 */
 
-export const READ_ONLY_RPC = "http://127.0.0.1:7545";
+// Même hôte que la page : fonctionne aussi depuis un téléphone sur le réseau local (npm run chain:lan)
+export const READ_ONLY_RPC = `http://${location.hostname || "127.0.0.1"}:7545`;
 
 async function loadArtifact(name) {
   const res = await fetch(`abi/${name}.json`, { cache: "no-store" });
