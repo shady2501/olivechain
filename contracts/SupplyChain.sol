@@ -11,7 +11,8 @@ contract SupplyChain {
         CREATED,
         IN_TRANSIT,
         RECEIVED,
-        AVAILABLE_FOR_SALE
+        AVAILABLE_FOR_SALE,
+        SPLIT // entièrement réparti en lots enfants
     }
 
     enum TransferStatus {
@@ -31,6 +32,7 @@ contract SupplyChain {
         address producer;
         address currentHolder;
         BatchStatus status;
+        uint256 parentId; // 0 pour un lot créé à l'huilerie
     }
 
     struct Transfer {
@@ -57,6 +59,9 @@ contract SupplyChain {
     mapping(uint256 => Transfer) public transfers; // dernier transfert de chaque lot
     mapping(uint256 => Incident[]) private incidents;
     mapping(bytes32 => bool) public batchNumberUsed;
+    mapping(uint256 => uint256[]) private children;
+
+    uint256 public constant MAX_SPLIT = 20;
 
     // Lots auxquels une adresse a participé (création ou réception)
     mapping(address => uint256[]) private batchesOf;
@@ -80,6 +85,14 @@ contract SupplyChain {
     );
     event IncidentReported(uint256 indexed batchId, address indexed reporter, string description, uint256 timestamp);
     event BatchStatusUpdated(uint256 indexed batchId, BatchStatus status, uint256 timestamp);
+    event BatchSplit(
+        uint256 indexed batchId,
+        uint256 indexed childId,
+        string childBatchNumber,
+        uint256 quantity,
+        address holder,
+        uint256 timestamp
+    );
 
     modifier batchExists(uint256 batchId) {
         require(batchId > 0 && batchId < nextBatchId, "Batch does not exist");
@@ -129,13 +142,73 @@ contract SupplyChain {
             productionDate: productionDate,
             producer: msg.sender,
             currentHolder: msg.sender,
-            status: BatchStatus.CREATED
+            status: BatchStatus.CREATED,
+            parentId: 0
         });
         _track(msg.sender, id);
 
         emit BatchCreated(id, msg.sender, productName, batchNumber, block.timestamp);
         emit BatchStatusUpdated(id, BatchStatus.CREATED, block.timestamp);
         return id;
+    }
+
+    /// @notice Répartit une partie (ou la totalité) d'un lot en lots enfants
+    ///         (mise en bouteille, reconditionnement). Les enfants héritent du
+    ///         produit, de l'origine, de la date et du producteur du parent.
+    function splitBatch(
+        uint256 batchId,
+        uint256[] calldata quantities,
+        string[] calldata batchNumbers
+    ) external onlyActive batchExists(batchId) returns (uint256[] memory childIds) {
+        Batch storage parent = batches[batchId];
+        require(parent.currentHolder == msg.sender, "Caller is not the current holder");
+        require(
+            parent.status == BatchStatus.CREATED || parent.status == BatchStatus.RECEIVED,
+            "Batch cannot be split in its current status"
+        );
+        require(quantities.length > 0 && quantities.length == batchNumbers.length, "Invalid split parameters");
+        require(quantities.length <= MAX_SPLIT, "Too many child batches");
+
+        uint256 total;
+        for (uint256 i = 0; i < quantities.length; i++) {
+            require(quantities[i] > 0, "Quantity must be positive");
+            total += quantities[i];
+        }
+        require(total <= parent.quantity, "Split exceeds batch quantity");
+
+        parent.quantity -= total;
+        childIds = new uint256[](quantities.length);
+
+        for (uint256 i = 0; i < quantities.length; i++) {
+            require(bytes(batchNumbers[i]).length > 0, "Batch number required");
+            bytes32 numberKey = keccak256(bytes(batchNumbers[i]));
+            require(!batchNumberUsed[numberKey], "Batch number already used");
+            batchNumberUsed[numberKey] = true;
+
+            uint256 id = nextBatchId++;
+            batches[id] = Batch({
+                id: id,
+                productName: parent.productName,
+                batchNumber: batchNumbers[i],
+                origin: parent.origin,
+                quantity: quantities[i],
+                productionDate: parent.productionDate,
+                producer: parent.producer,
+                currentHolder: msg.sender,
+                status: parent.status,
+                parentId: batchId
+            });
+            children[batchId].push(id);
+            _track(msg.sender, id);
+            childIds[i] = id;
+
+            emit BatchSplit(batchId, id, batchNumbers[i], quantities[i], msg.sender, block.timestamp);
+        }
+
+        if (parent.quantity == 0) {
+            parent.status = BatchStatus.SPLIT;
+            emit BatchStatusUpdated(batchId, BatchStatus.SPLIT, block.timestamp);
+        }
     }
 
     function markAvailableForSale(uint256 batchId) external batchExists(batchId) {
@@ -245,20 +318,24 @@ contract SupplyChain {
         return incidents[batchId];
     }
 
+    function getChildren(uint256 batchId) external view batchExists(batchId) returns (uint256[] memory) {
+        return children[batchId];
+    }
+
     function getBatchesOf(address account) external view returns (uint256[] memory) {
         return batchesOf[account];
     }
 
-    /// @notice IDs des lots actuellement détenus par `account`.
+    /// @notice IDs des lots actuellement détenus par `account` (hors lots entièrement découpés).
     function getBatchesHeldBy(address account) external view returns (uint256[] memory) {
         uint256 count;
         for (uint256 i = 1; i < nextBatchId; i++) {
-            if (batches[i].currentHolder == account) count++;
+            if (_isHeld(i, account)) count++;
         }
         uint256[] memory ids = new uint256[](count);
         uint256 k;
         for (uint256 i = 1; i < nextBatchId; i++) {
-            if (batches[i].currentHolder == account) ids[k++] = i;
+            if (_isHeld(i, account)) ids[k++] = i;
         }
         return ids;
     }
@@ -284,6 +361,11 @@ contract SupplyChain {
         if (role == ActorManagement.Role.TRANSPORTER) return ActorManagement.Role.DISTRIBUTOR;
         if (role == ActorManagement.Role.DISTRIBUTOR) return ActorManagement.Role.RETAILER;
         return ActorManagement.Role.NONE;
+    }
+
+    function _isHeld(uint256 batchId, address account) private view returns (bool) {
+        Batch storage b = batches[batchId];
+        return b.currentHolder == account && b.status != BatchStatus.SPLIT;
     }
 
     function _track(address account, uint256 batchId) private {
