@@ -2,6 +2,7 @@
 import { ROLES, STATUSES, Status, statusBadge, fmtDate, shortAddr, escapeHtml, errMsg } from "./app.js";
 import { hasMetaMask } from "./wallet.js";
 import { loadContracts, readBatch, readActor, READ_ONLY_RPC } from "./contract.js";
+import { qrSvg, lotUrl, showLabel } from "./qr.js";
 
 const $ = (id) => document.getElementById(id);
 const EVENTS = [
@@ -147,6 +148,14 @@ async function search(id) {
             <dt>Remises confirmées</dt><dd>${handovers}</dd>
             <dt>Incidents</dt><dd>${incidents ? `<span class="badge off">${incidents} signalé${incidents > 1 ? "s" : ""}</span>` : "Aucun"}</dd>
           </dl>
+          <div class="share">
+            <div class="qr-mini" aria-hidden="true">${qrSvg(lotUrl(b.id))}</div>
+            <div>
+              <p class="share-title">Partager ce parcours</p>
+              <p class="muted">Le QR code mène à cette page.</p>
+              <button type="button" class="btn btn-ghost" data-label>Afficher l'étiquette</button>
+            </div>
+          </div>
         </section>
         <section class="card" aria-labelledby="journey-title">
           <h2 id="journey-title">Parcours du lot</h2>
@@ -154,6 +163,7 @@ async function search(id) {
           <ol class="timeline">${items.join("")}</ol>
         </section>
       </div>`;
+    out.querySelector("[data-label]").addEventListener("click", () => showLabel(b));
   } catch (e) {
     const msg = errMsg(e);
     out.innerHTML = /does not exist/.test(msg)
