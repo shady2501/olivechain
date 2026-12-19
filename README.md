@@ -27,6 +27,7 @@ Producteur → Transporteur → Distributeur → Détaillant → Consommateur
 - **Étiquettes QR** : chaque lot a une étiquette imprimable, dont le QR code ouvre son parcours public.
 - **Traçabilité publique** : historique reconstruit à partir des événements on-chain, consultable sans compte.
 - **Tableaux de bord par rôle** : le rôle est toujours lu dans le contrat, jamais décidé par le frontend.
+- **Aide intégrée** : un guide d'utilisation (`guide.html`), un encadré « Comment faire ? » adapté à chaque rôle et un bouton pour ajouter le réseau à MetaMask.
 
 ## Architecture
 
@@ -67,6 +68,7 @@ src/
   index.html              accueil et connexion du wallet
   dashboard.html          espace de l'acteur connecté
   traceability.html       vérification publique d'un lot
+  guide.html              guide d'utilisation : rôles, MetaMask, statuts, questions fréquentes
   css/style.css
   js/
     app.js                utilitaires partagés : libellés, notifications, erreurs, envoi de transactions
@@ -116,7 +118,7 @@ npm run serve         # http://localhost:8080
 
 ## Configuration de MetaMask
 
-1. Ajoutez un réseau : nom `OliveChain Local`, RPC `http://127.0.0.1:7545`, Chain ID `1337`, symbole `ETH`.
+1. Ajoutez le réseau en un clic avec le bouton **Ajouter le réseau à MetaMask** de la page Guide, ou à la main : nom `OliveChain Local`, RPC `http://127.0.0.1:7545`, Chain ID `1337`, symbole `ETH`. Si MetaMask est sur un autre réseau, l'espace acteur propose aussi de basculer automatiquement.
 2. Importez les comptes avec les clés privées affichées au lancement de `npm run chain`.
 
 | Compte | Rôle de démonstration |
