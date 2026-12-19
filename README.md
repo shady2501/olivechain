@@ -13,6 +13,8 @@ Producteur → Transporteur → Distributeur → Détaillant → Consommateur
 
 **Stack** : Solidity 0.8.20 · Truffle 5 · Ganache 7 · Web3.js 4 · MetaMask · HTML/CSS/JS (modules ES)
 
+![Page d'accueil d'OliveChain](docs/captures/accueil.png)
+
 ---
 
 ## Fonctionnalités
@@ -28,6 +30,46 @@ Producteur → Transporteur → Distributeur → Détaillant → Consommateur
 - **Traçabilité publique** : historique reconstruit à partir des événements on-chain, consultable sans compte.
 - **Tableaux de bord par rôle** : le rôle est toujours lu dans le contrat, jamais décidé par le frontend.
 - **Aide intégrée** : un guide d'utilisation (`guide.html`), un encadré « Comment faire ? » adapté à chaque rôle et un bouton pour ajouter le réseau à MetaMask.
+
+## Aperçu
+
+### Vérification publique d'un lot
+
+Le consommateur saisit le numéro du lot ou scanne le QR code. La fiche et le parcours sont lus
+directement sur la blockchain, incidents compris, sans compte ni MetaMask.
+
+![Parcours d'un lot, de l'huilerie à l'épicerie](docs/captures/tracabilite.png)
+
+### Espace producteur
+
+Chaque acteur voit un espace adapté au rôle enregistré dans le contrat, avec une aide
+« Comment faire ? » pas à pas.
+
+![Espace de l'huilerie : nouveau lot et lots détenus](docs/captures/producteur.png)
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/captures/division.png" alt="Division d'un lot pour la mise en bouteille"></td>
+    <td width="50%"><img src="docs/captures/etiquette-qr.png" alt="Étiquette QR d'un lot"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Division d'un lot</b> : mise en bouteille ou reconditionnement, avec contrôle des quantités.</td>
+    <td align="center"><b>Étiquette QR</b> : à imprimer et coller sur les bouteilles. Le QR ouvre le parcours public.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/captures/administration.png" alt="Gestion des participants par l'administrateur"></td>
+    <td width="50%"><img src="docs/captures/guide.png" alt="Guide d'utilisation intégré"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Administration</b> : enregistrement des acteurs, activation et désactivation.</td>
+    <td align="center"><b>Guide d'utilisation</b> : rôles, MetaMask, statuts et questions fréquentes.</td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/captures/mobile.png" alt="Vérification d'un lot sur téléphone" width="300"><br>
+  <b>Sur téléphone</b> : la page ouverte par le QR code.
+</p>
 
 ## Architecture
 
@@ -78,6 +120,7 @@ src/
     dashboard.js          routage selon le rôle lu dans le contrat
     admin.js · producer.js · transporter.js · distributor.js · retailer.js
     traceability.js       frise reconstruite à partir des événements
+docs/captures/            captures d'écran utilisées dans ce README
 truffle-config.js         réseaux et compilateur (solc 0.8.20, evmVersion paris)
 ```
 
