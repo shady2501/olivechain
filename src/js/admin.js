@@ -1,5 +1,5 @@
 // Tableau de bord Administrateur : enregistrer et activer/désactiver les acteurs.
-import { ROLES, roleBadge, shortAddr, escapeHtml, sendTx } from "./app.js";
+import { ROLES, roleBadge, shortAddr, escapeHtml, sendTx, toast } from "./app.js";
 import { listActors } from "./contract.js";
 import { table } from "./batch-ops.js";
 
@@ -33,7 +33,7 @@ export async function render(ctx, container) {
     const f = new FormData(e.target);
     const address = f.get("address").trim();
     if (!web3.utils.isAddress(address)) {
-      alert("Cette adresse Ethereum n'est pas valide. Elle commence par 0x et compte 42 caractères.");
+      toast("Cette adresse Ethereum n'est pas valide. Elle commence par 0x et compte 42 caractères.", "error");
       return;
     }
     const tx = am.methods.registerActor(address, f.get("name").trim(), f.get("organization").trim(), f.get("role"));

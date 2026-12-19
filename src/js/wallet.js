@@ -23,6 +23,32 @@ export async function getChainId() {
   return parseInt(hex, 16);
 }
 
+/** Paramètres du réseau local, au format attendu par MetaMask. */
+export const OLIVECHAIN_NETWORK = {
+  chainId: "0x" + EXPECTED_CHAIN_ID.toString(16),
+  chainName: "OliveChain Local",
+  rpcUrls: ["http://127.0.0.1:7545"],
+  nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+};
+
+/**
+ * Bascule MetaMask sur le réseau OliveChain, en l'ajoutant s'il est inconnu.
+ * Évite à l'utilisateur de saisir RPC et Chain ID à la main.
+ */
+export async function switchToOliveChain() {
+  if (!hasMetaMask()) throw new Error("MetaMask n'est pas installé.");
+  try {
+    await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: OLIVECHAIN_NETWORK.chainId }] });
+  } catch (e) {
+    // 4902 : réseau inconnu de MetaMask -> on l'ajoute (MetaMask bascule ensuite dessus)
+    if (e.code === 4902 || e?.data?.originalError?.code === 4902) {
+      await window.ethereum.request({ method: "wallet_addEthereumChain", params: [OLIVECHAIN_NETWORK] });
+    } else {
+      throw e;
+    }
+  }
+}
+
 /** Recharge la page quand le compte ou le réseau change. */
 export function watchWallet() {
   if (!hasMetaMask()) return;
