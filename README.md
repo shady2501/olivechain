@@ -21,6 +21,7 @@ Producteur → Transporteur → Distributeur → Détaillant → Consommateur
 - **Lots** : création avec produit, numéro de lot unique, origine, quantité et date de production.
 - **Transferts en deux temps** : le détenteur initie, puis le destinataire accepte ou rejette. La propriété ne change qu'après acceptation.
 - **Ordre de la chaîne imposé** par le contrat : Producteur → Transporteur → Distributeur → Détaillant.
+- **Division des lots** (mise en bouteille, reconditionnement) : un lot peut être réparti en lots enfants, qui héritent de son origine et de son historique.
 - **Incidents** signalés par le détenteur ou par le destinataire d'un transfert en attente.
 - **Mise en vente** par le détaillant.
 - **Traçabilité publique** : historique reconstruit à partir des événements on-chain, consultable sans compte.
@@ -104,7 +105,7 @@ npm run serve         # http://localhost:8080
 | `npm test` | Lance les tests (nécessite `npm run chain`) |
 | `npm run migrate` | Redéploie les contrats et met à jour `src/abi/` |
 | `npm run seed` | Enregistre les acteurs de démonstration |
-| `npm run demo` | Crée 3 lots de démonstration (Sousse, Monastir, Mahdia) avec transferts, refus et incident |
+| `npm run demo` | Crée des lots de démonstration (Sousse, Monastir, Mahdia) avec transferts, refus, incident et division |
 | `npm run serve` | Sert le frontend sur le port 8080 |
 
 > La blockchain Ganache est en mémoire. Après un redémarrage de `npm run chain`, relancez
@@ -138,11 +139,12 @@ npm run serve         # http://localhost:8080
 | Un seul transfert en attente par lot. Le détenteur change uniquement à l'acceptation | `SupplyChain` |
 | Un rejet conserve le détenteur et restaure le statut précédent | `SupplyChain` |
 | Seul le détaillant qui détient le lot peut le mettre en vente. Le lot n'est ensuite plus transférable | `SupplyChain` |
+| Le détenteur peut diviser un lot créé ou reçu en 20 lots enfants au plus. La somme des quantités ne dépasse pas celle du lot. Un lot entièrement réparti passe au statut `SPLIT` | `SupplyChain` |
 
-**Statuts d'un lot** : `CREATED` → `IN_TRANSIT` → `RECEIVED` → … → `AVAILABLE_FOR_SALE`
+**Statuts d'un lot** : `CREATED` → `IN_TRANSIT` → `RECEIVED` → … → `AVAILABLE_FOR_SALE`, ou `SPLIT` quand le lot est entièrement réparti
 
 **Événements** (tous indexés par `batchId`) : `BatchCreated`, `BatchTransferred`, `BatchReceived`,
-`BatchRejected`, `IncidentReported`, `BatchStatusUpdated`.
+`BatchRejected`, `IncidentReported`, `BatchStatusUpdated`, `BatchSplit`.
 
 ## Parcours de démonstration
 
