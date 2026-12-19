@@ -1,0 +1,179 @@
+# 🫒 OliveChain
+
+**Traçabilité blockchain de l'huile d'olive du Sahel tunisien — Sousse, Monastir, Mahdia.**
+
+OliveChain suit chaque lot d'huile d'olive, de l'huilerie jusqu'au consommateur. Chaque création,
+transfert, réception et incident est validé par des smart contracts et enregistré de façon
+immuable sur la blockchain. Le consommateur peut ensuite vérifier publiquement l'origine et le
+parcours complet d'un lot.
+
+```
+Producteur → Transporteur → Distributeur → Détaillant → Consommateur
+```
+
+**Stack** : Solidity 0.8.20 · Truffle 5 · Ganache 7 · Web3.js 4 · MetaMask · HTML/CSS/JS (modules ES)
+
+---
+
+## Fonctionnalités
+
+- **Gestion des acteurs** : rôles (Admin, Producteur, Transporteur, Distributeur, Détaillant), activation et désactivation.
+- **Lots** : création avec produit, numéro de lot unique, origine, quantité et date de production.
+- **Transferts en deux temps** : le détenteur initie, puis le destinataire accepte ou rejette. La propriété ne change qu'après acceptation.
+- **Ordre de la chaîne imposé** par le contrat : Producteur → Transporteur → Distributeur → Détaillant.
+- **Incidents** signalés par le détenteur ou par le destinataire d'un transfert en attente.
+- **Mise en vente** par le détaillant.
+- **Traçabilité publique** : historique reconstruit à partir des événements on-chain, consultable sans compte.
+- **Tableaux de bord par rôle** : le rôle est toujours lu dans le contrat, jamais décidé par le frontend.
+
+## Architecture
+
+```
+┌──────────────────────────┐      ┌──────────────┐
+│ Frontend (src/)          │◄────►│   MetaMask   │  signature des transactions
+│ HTML · CSS · JS · Web3.js│      └──────────────┘
+└────────────┬─────────────┘
+             │ ABI + adresses (src/abi/)
+┌────────────▼─────────────┐      ┌──────────────────────┐
+│ SupplyChain.sol          │─────►│ ActorManagement.sol  │
+│ lots, transferts,        │      │ rôles, permissions   │
+│ incidents, événements    │      └──────────────────────┘
+└────────────┬─────────────┘
+             │
+      Blockchain EVM (Ganache en local, testnet ou mainnet ensuite)
+```
+
+`SupplyChain` délègue toutes les vérifications de permission à `ActorManagement`, dont il reçoit
+l'adresse au déploiement. On peut ainsi faire évoluer la gestion des identités sans toucher à la
+logique des lots.
+
+## Structure du projet
+
+```
+contracts/
+  ActorManagement.sol     identités, rôles, statut actif/inactif
+  SupplyChain.sol         lots, transferts, incidents, traçabilité
+  HelloBlockchain.sol     contrat minimal de vérification du pipeline de déploiement
+migrations/               scripts de déploiement Truffle (ordonnés)
+test/                     tests unitaires des contrats (Mocha/Chai + truffle-assertions)
+scripts/
+  seed.js                 enregistre les acteurs de démonstration
+  sync-abi.js             copie les ABI et adresses déployées vers src/abi/
+  copy-web3.js            copie web3.min.js vers src/lib/
+src/
+  index.html              accueil et connexion du wallet
+  dashboard.html          espace de l'acteur connecté
+  traceability.html       vérification publique d'un lot
+  css/style.css
+  js/
+    app.js                utilitaires partagés : libellés, notifications, erreurs, envoi de transactions
+    wallet.js             connexion MetaMask, réseau, événements de compte
+    contract.js           chargement des contrats et lecture typée (BigInt → Number)
+    batch-ops.js          composants réutilisables : transferts, lots détenus, incidents
+    dashboard.js          routage selon le rôle lu dans le contrat
+    admin.js · producer.js · transporter.js · distributor.js · retailer.js
+    traceability.js       frise reconstruite à partir des événements
+truffle-config.js         réseaux et compilateur (solc 0.8.20, evmVersion paris)
+```
+
+## Démarrage rapide
+
+**Prérequis** : Node.js ≥ 18 (testé avec Node 24) et l'extension MetaMask.
+
+```bash
+npm install           # installe les dépendances et copie web3.min.js dans src/lib/
+```
+
+```bash
+# Terminal 1 — blockchain locale
+npm run chain
+
+# Terminal 2
+npm test              # tests des contrats
+npm run migrate       # déploie les contrats et synchronise src/abi/
+npm run seed          # enregistre les acteurs de démonstration
+npm run serve         # http://localhost:8080
+```
+
+| Script | Rôle |
+|---|---|
+| `npm run chain` | Ganache sur `127.0.0.1:7545`, Chain ID 1337, Network ID 5777, 10 comptes déterministes |
+| `npm run compile` | Compile les contrats |
+| `npm test` | Lance les tests (nécessite `npm run chain`) |
+| `npm run migrate` | Redéploie les contrats et met à jour `src/abi/` |
+| `npm run seed` | Enregistre les acteurs de démonstration |
+| `npm run serve` | Sert le frontend sur le port 8080 |
+
+> La blockchain Ganache est en mémoire. Après un redémarrage de `npm run chain`, relancez
+> `npm run migrate` puis `npm run seed`. Dans MetaMask, faites aussi
+> *Paramètres → Avancé → Effacer les données d'activité*.
+
+## Configuration de MetaMask
+
+1. Ajoutez un réseau : nom `OliveChain Local`, RPC `http://127.0.0.1:7545`, Chain ID `1337`, symbole `ETH`.
+2. Importez les comptes avec les clés privées affichées au lancement de `npm run chain`.
+
+| Compte | Rôle de démonstration |
+|---|---|
+| 0 | Administrateur (déployeur des contrats) |
+| 1 | Producteur — Huilerie du Sahel (Sousse) |
+| 2 | Transporteur — Sahel Transport Monastir |
+| 3 | Distributeur — Distribution Olive Mahdia |
+| 4 | Détaillant — Épicerie Fine de Sousse |
+| 5 | Compte sans rôle (tests de sécurité) |
+
+⚠️ Ces clés de développement sont publiques. Ne les utilisez jamais avec de vrais fonds.
+
+## Règles métier
+
+| Règle | Contrat |
+|---|---|
+| Seul un admin actif enregistre, active ou désactive des acteurs. Une adresse ne peut être enregistrée qu'une fois | `ActorManagement` |
+| Un acteur inactif ne peut effectuer aucune opération | les deux |
+| Seul un producteur actif crée un lot. Numéro de lot unique, quantité > 0 | `SupplyChain` |
+| Ordre imposé : Producteur → Transporteur → Distributeur → Détaillant | `SupplyChain` |
+| Un seul transfert en attente par lot. Le détenteur change uniquement à l'acceptation | `SupplyChain` |
+| Un rejet conserve le détenteur et restaure le statut précédent | `SupplyChain` |
+| Seul le détaillant qui détient le lot peut le mettre en vente. Le lot n'est ensuite plus transférable | `SupplyChain` |
+
+**Statuts d'un lot** : `CREATED` → `IN_TRANSIT` → `RECEIVED` → … → `AVAILABLE_FOR_SALE`
+
+**Événements** (tous indexés par `batchId`) : `BatchCreated`, `BatchTransferred`, `BatchReceived`,
+`BatchRejected`, `IncidentReported`, `BatchStatusUpdated`.
+
+## Parcours de démonstration
+
+1. **Admin** : enregistrer les acteurs (ou `npm run seed`).
+2. **Producteur** : créer le lot `OLIVE-001` (origine « Sousse, Sahel, Tunisia »), puis le transférer au transporteur.
+3. **Transporteur** : accepter le lot, puis le transférer au distributeur.
+4. **Distributeur** : accepter, puis transférer au détaillant.
+5. **Détaillant** : accepter, puis mettre en vente.
+6. **Consommateur** : sur `traceability.html`, rechercher l'ID et consulter le parcours complet.
+7. **Sécurité** : un compte sans rôle, ou un transfert hors de l'ordre de la chaîne, est refusé par le contrat.
+
+## Étendre le projet
+
+- **Ajouter un rôle** (exemple : laboratoire d'analyse) :
+  1. ajouter la valeur à l'`enum Role` d'`ActorManagement` (en fin d'enum, pour garder les valeurs existantes) ;
+  2. adapter `_nextRole` dans `SupplyChain` ;
+  3. compléter `ROLES` et `nextRole` dans `src/js/app.js` ;
+  4. créer `src/js/<role>.js` et le référencer dans `src/js/dashboard.js`.
+- **Ajouter une donnée de lot** : étendre `struct Batch` et `createBatch`, puis `readBatch` dans `src/js/contract.js`.
+- **Nouveau réseau** : ajouter une entrée dans `truffle-config.js`. Le frontend choisit automatiquement l'adresse selon le Network ID.
+
+## Évolutions prévues
+
+- Déploiement sur un testnet public (Sepolia) avec un fournisseur RPC.
+- QR code par lot, qui renvoie vers la page de traçabilité.
+- Documents et certificats (analyses, labels) stockés sur IPFS et référencés on-chain.
+- Contrôle d'accès multi-admin (OpenZeppelin `AccessControl`).
+- Indexation des événements (The Graph) pour des recherches rapides à grande échelle.
+- Migration de l'outillage vers Hardhat ou Foundry.
+
+## Contribuer
+
+Workflow par branches, Conventional Commits et règles de développement : voir [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Licence
+
+[MIT](LICENSE) © shady2501
