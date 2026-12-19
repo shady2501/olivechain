@@ -16,6 +16,7 @@
     <nav aria-label="Navigation principale">
       <a href="dashboard.html">Espace acteur</a>
       <a href="traceability.html">Vérifier un lot</a>
+      <a href="guide.html">Guide</a>
     </nav>
   </header>
 
@@ -42,6 +43,7 @@
           <span>Vous êtes huilerie, transporteur ou commerçant ?</span>
           <button class="btn btn-ghost" id="connect">Connecter MetaMask</button>
         </div>
+        <p class="guide-link"><a href="guide.html">Première visite ? Lisez le guide d'utilisation</a></p>
         <p id="status"></p>
       </div>
     </section>
@@ -90,7 +92,7 @@
     const status = document.getElementById("status");
 
     if (!hasMetaMask()) {
-      status.textContent = "Installez l'extension MetaMask pour accéder à l'espace acteur.";
+      status.innerHTML = 'Installez l\'extension MetaMask pour accéder à l\'espace acteur. <a href="guide.html#metamask">Comment faire</a>';
       btn.disabled = true;
     } else if (await getConnectedAccount()) {
       btn.textContent = "Ouvrir mon espace";

@@ -279,6 +279,84 @@ label.check input { min-height: 0; width: 16px; height: 16px; accent-color: var(
 .share-title { font-weight: 600; }
 .share .muted { font-size: 0.88rem; margin: 2px 0 10px; }
 
+/* ==========================================================================
+   Guide
+   ========================================================================== */
+.guide { max-width: 1160px; margin: 0 auto; padding: 24px 24px 80px; display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 56px; }
+.guide-toc { position: sticky; top: 24px; align-self: start; display: flex; flex-direction: column; gap: 2px; }
+.guide-toc .toc-title { font-weight: 600; margin-bottom: 8px; }
+.guide-toc a { padding: 6px 10px; border-radius: var(--radius-sm); color: var(--text-soft); text-decoration: none; font-size: 0.94rem; }
+.guide-toc a:hover { background: var(--sage-200); color: var(--text); }
+.guide-content { max-width: 72ch; }
+.guide-content h1 { font-size: var(--fs-2xl); }
+.guide-content .lede { margin-top: 12px; font-size: var(--fs-md); color: var(--text-soft); line-height: 1.5; }
+.guide-content section { margin-top: 56px; scroll-margin-top: 24px; }
+.guide-content h2 { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-xl); margin-bottom: 12px; }
+.guide-content section > p { margin-bottom: 12px; }
+.guide-content .note { margin-top: 16px; }
+
+.principles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 8px; }
+.principles h3 { font-size: var(--fs-base); margin-bottom: 6px; }
+.principles p { color: var(--text-soft); font-size: 0.95rem; }
+
+.steps { list-style: none; counter-reset: step; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.steps > li { counter-increment: step; position: relative; padding-left: 44px; min-height: 28px; }
+.steps > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: -1px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 0 60% 0 60%;
+  background: var(--leaf-700);
+  color: var(--lime-0);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.role-guides { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.role-guide { background: var(--lime-0); border: 1px solid var(--line); border-radius: var(--radius); padding: 4px 20px; }
+.role-guide[open] { padding-bottom: 20px; }
+.role-guide > summary { display: flex; align-items: center; gap: 12px; padding: 14px 0; cursor: pointer; font-weight: 500; list-style: none; }
+.role-guide > summary::-webkit-details-marker { display: none; }
+.role-guide > summary::after { content: "+"; margin-left: auto; font-size: 1.2rem; color: var(--text-soft); }
+.role-guide[open] > summary::after { content: "−"; }
+
+.inline-action { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 10px 0 4px; }
+.manual { margin-top: 12px; }
+.manual > summary { cursor: pointer; color: var(--sea-600); font-size: 0.94rem; }
+.manual .details { margin-top: 10px; }
+.demo-accounts { margin-top: 24px; }
+.demo-accounts code { word-break: break-all; font-size: 0.78rem; }
+
+.status-list { display: grid; grid-template-columns: auto 1fr; gap: 14px 20px; align-items: center; margin: 0; }
+.status-list dd { margin: 0; color: var(--text-soft); }
+
+.faq { display: flex; flex-direction: column; }
+.faq details { border-bottom: 1px solid var(--line); padding: 4px 0; }
+.faq summary { cursor: pointer; padding: 12px 0; font-weight: 500; }
+.faq details p { padding: 0 0 14px; color: var(--text-soft); }
+
+/* Aide contextuelle dans l'espace acteur */
+.help-panel { background: var(--oil-200); border-radius: var(--radius); padding: 4px 20px; margin-bottom: 24px; color: var(--leaf-900); }
+.help-panel > summary { cursor: pointer; padding: 14px 0; font-weight: 600; list-style: none; display: flex; align-items: center; gap: 10px; }
+.help-panel > summary::-webkit-details-marker { display: none; }
+.help-panel > summary::after { content: "Afficher"; margin-left: auto; font-weight: 500; font-size: 0.88rem; color: var(--leaf-700); }
+.help-panel[open] > summary::after { content: "Masquer"; }
+.help-panel[open] { padding-bottom: 18px; }
+.help-panel .steps > li::before { background: var(--leaf-900); }
+.help-panel .more { margin-top: 14px; font-size: 0.92rem; }
+
+@media (max-width: 960px) {
+  .guide { grid-template-columns: 1fr; gap: 24px; }
+  .guide-toc { position: static; flex-direction: row; flex-wrap: wrap; }
+  .guide-toc .toc-title { display: none; }
+  .principles { grid-template-columns: 1fr; gap: 18px; }
+}
+
 #print-label { display: none; }
 @media print {
   body.printing-label > :not(#print-label) { display: none !important; }
@@ -346,6 +424,8 @@ td.actions { width: 1%; }
 .verify-panel .btn-ghost { color: var(--lime-0); border-color: rgba(201, 211, 191, 0.35); }
 .verify-panel .btn-ghost:hover { background: rgba(255, 255, 255, 0.06); }
 #status { margin-top: 12px; color: var(--oil-200); font-size: 0.9rem; }
+.verify-panel a { color: var(--oil-200); }
+.verify-panel .guide-link { margin-top: 16px; font-size: 0.9rem; }
 #status:empty { display: none; }
 
 /* --- Le parcours : élément signature ------------------------------------ */
