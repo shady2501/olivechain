@@ -1,28 +1,31 @@
 // Tableau de bord Administrateur : enregistrer et activer/désactiver les acteurs.
 import { ROLES, roleBadge, shortAddr, escapeHtml, sendTx } from "./app.js";
 import { listActors } from "./contract.js";
+import { table } from "./batch-ops.js";
 
 export async function render(ctx, container) {
   const { actorManagement: am, account, web3 } = ctx;
 
   container.innerHTML = `
-    <section class="card">
-      <h2>Enregistrer un participant</h2>
+    <section class="card feature">
+      <h2>Nouveau participant</h2>
+      <p class="hint">Le rôle détermine les opérations que le contrat autorisera pour cette adresse.</p>
       <form id="register-form" class="form-grid">
-        <label>Adresse Ethereum<input name="address" placeholder="0x…" required></label>
-        <label>Nom<input name="name" placeholder="Ahmed" required></label>
+        <label>Adresse Ethereum<input name="address" placeholder="0x…" required autocomplete="off" spellcheck="false"></label>
+        <label>Nom du contact<input name="name" placeholder="Ahmed" required></label>
         <label>Organisation<input name="organization" placeholder="Huilerie du Sahel"></label>
         <label>Rôle
           <select name="role">
             ${ROLES.map((r, i) => (i === 0 ? "" : `<option value="${i}" ${i === 2 ? "selected" : ""}>${r}</option>`)).join("")}
           </select>
         </label>
-        <button class="btn" type="submit">Enregistrer</button>
+        <button class="btn btn-lg" type="submit">Enregistrer le participant</button>
       </form>
     </section>
     <section class="card">
-      <h2>Participants</h2>
-      <div id="actors">Chargement…</div>
+      <h2>Participants enregistrés</h2>
+      <p class="hint">Un participant désactivé ne peut plus effectuer aucune opération.</p>
+      <div id="actors"><div class="skeleton"></div><div class="skeleton"></div></div>
     </section>`;
 
   container.querySelector("#register-form").addEventListener("submit", async (e) => {
@@ -30,44 +33,41 @@ export async function render(ctx, container) {
     const f = new FormData(e.target);
     const address = f.get("address").trim();
     if (!web3.utils.isAddress(address)) {
-      alert("Adresse Ethereum invalide.");
+      alert("Cette adresse Ethereum n'est pas valide. Elle commence par 0x et compte 42 caractères.");
       return;
     }
     const tx = am.methods.registerActor(address, f.get("name").trim(), f.get("organization").trim(), f.get("role"));
-    if (await sendTx(tx, account, "Enregistrement du participant")) ctx.refresh();
+    if (await sendTx(tx, account, "Participant enregistré")) ctx.refresh();
   });
 
   const actors = await listActors(am);
   const rows = actors.map((a) => {
     const self = a.address.toLowerCase() === account.toLowerCase();
     const btn = self
-      ? `<span class="muted">vous</span>`
+      ? `<span class="muted">Vous</span>`
       : a.active
         ? `<button class="btn btn-danger" data-deactivate="${a.address}">Désactiver</button>`
-        : `<button class="btn btn-success" data-activate="${a.address}">Activer</button>`;
+        : `<button class="btn btn-success" data-activate="${a.address}">Réactiver</button>`;
     return `<tr>
-      <td>${escapeHtml(a.name)}</td>
-      <td>${escapeHtml(a.organization)}</td>
+      <td>${escapeHtml(a.organization || "—")}<small>${escapeHtml(a.name)}</small></td>
       <td>${roleBadge(a.role)}</td>
       <td title="${a.address}"><code>${shortAddr(a.address)}</code></td>
       <td>${a.active ? `<span class="badge ok">Actif</span>` : `<span class="badge off">Inactif</span>`}</td>
-      <td>${btn}</td>
+      <td class="actions">${btn}</td>
     </tr>`;
   });
 
   const el = container.querySelector("#actors");
-  el.innerHTML = `<table>
-    <thead><tr><th>Nom</th><th>Organisation</th><th>Rôle</th><th>Adresse</th><th>Statut</th><th></th></tr></thead>
-    <tbody>${rows.join("")}</tbody></table>`;
+  el.innerHTML = table(["Organisation", "Rôle", "Adresse", "Statut", ""], rows);
 
   el.querySelectorAll("[data-deactivate]").forEach((b) =>
     b.addEventListener("click", async () => {
-      if (await sendTx(am.methods.deactivateActor(b.dataset.deactivate), account, "Désactivation")) ctx.refresh();
+      if (await sendTx(am.methods.deactivateActor(b.dataset.deactivate), account, "Participant désactivé")) ctx.refresh();
     })
   );
   el.querySelectorAll("[data-activate]").forEach((b) =>
     b.addEventListener("click", async () => {
-      if (await sendTx(am.methods.activateActor(b.dataset.activate), account, "Activation")) ctx.refresh();
+      if (await sendTx(am.methods.activateActor(b.dataset.activate), account, "Participant réactivé")) ctx.refresh();
     })
   );
 }
