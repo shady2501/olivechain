@@ -1,0 +1,14 @@
+# Dépendances
+node_modules/
+
+# Artefacts générés
+build/
+src/abi/
+src/lib/
+
+# Environnement et secrets
+.env
+.env.*
+
+# Journaux et fichiers locaux
+*.log

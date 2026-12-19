@@ -1,0 +1,48 @@
+{
+  "name": "olivechain",
+  "version": "0.1.0",
+  "description": "Traçabilité blockchain de l’huile d’olive du Sahel tunisien (Sousse, Monastir, Mahdia) — smart contracts Solidity et DApp Web3.js",
+  "author": "shady2501",
+  "license": "MIT",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/shady2501/olivechain.git"
+  },
+  "homepage": "https://github.com/shady2501/olivechain#readme",
+  "keywords": [
+    "blockchain",
+    "ethereum",
+    "solidity",
+    "supply-chain",
+    "traceability",
+    "olive-oil",
+    "tunisia",
+    "truffle",
+    "web3"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "chain": "ganache --server.port 7545 --chain.chainId 1337 --chain.networkId 5777 --wallet.deterministic --wallet.totalAccounts 10 --wallet.defaultBalance 100",
+    "compile": "truffle compile",
+    "test": "truffle test",
+    "migrate": "truffle migrate --reset --network development",
+    "postmigrate": "node scripts/sync-abi.js",
+    "sync-abi": "node scripts/sync-abi.js",
+    "seed": "truffle exec scripts/seed.js --network development",
+    "copy-web3": "node scripts/copy-web3.js",
+    "postinstall": "node scripts/copy-web3.js",
+    "serve": "http-server src -p 8080 -c-1"
+  },
+  "dependencies": {
+    "web3": "^4.16.0"
+  },
+  "devDependencies": {
+    "ganache": "^7.9.2",
+    "http-server": "^14.1.1",
+    "truffle": "^5.11.5",
+    "truffle-assertions": "^0.9.2"
+  }
+}
