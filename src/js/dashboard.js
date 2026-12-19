@@ -1,6 +1,6 @@
 // Point d'entrée de dashboard.html : identifie l'acteur via le contrat puis charge son module.
 import { ROLES, Role, roleBadge, toast, errMsg, escapeHtml } from "./app.js";
-import { hasMetaMask, connectWallet, getConnectedAccount, getChainId, watchWallet, EXPECTED_CHAIN_ID } from "./wallet.js";
+import { hasMetaMask, connectWallet, getConnectedAccount, getChainId, watchWallet, switchToOliveChain, EXPECTED_CHAIN_ID } from "./wallet.js";
 import { loadContracts, readActor } from "./contract.js";
 import { enableQrActions } from "./qr.js";
 
@@ -23,7 +23,49 @@ const HEADINGS = {
   [Role.RETAILER]: ["Arrivages", "Réceptionnez les lots et mettez-les en vente."],
 };
 
+// Aide « Comment faire ? » : les étapes clés de chaque rôle
+const HELP = {
+  [Role.ADMIN]: [
+    "Demandez à chaque acteur son adresse MetaMask (elle commence par 0x).",
+    "Dans <em>Nouveau participant</em>, renseignez l'adresse, le nom, l'organisation et le rôle, puis enregistrez.",
+    "Désactivez un participant pour suspendre ses opérations, et réactivez-le à tout moment.",
+  ],
+  [Role.PRODUCER]: [
+    "Enregistrez un lot dans <em>Nouveau lot</em>. Le numéro doit être unique.",
+    "Pour une mise en bouteille, ouvrez <em>Plus</em> puis <strong>Diviser le lot</strong>.",
+    "Imprimez l'étiquette avec <em>Plus</em> puis <strong>Étiquette QR</strong>.",
+    "Choisissez un transporteur et cliquez sur <strong>Envoyer</strong>. Le lot reste chez vous jusqu'à sa confirmation.",
+  ],
+  [Role.TRANSPORTER]: [
+    "À l'enlèvement, vérifiez le lot puis cliquez sur <strong>Accepter le lot</strong>, ou sur <strong>Refuser</strong> avec un motif.",
+    "En cas de problème pendant le trajet, ouvrez <em>Plus</em> puis <strong>Signaler un incident</strong>.",
+    "À la livraison, choisissez le distributeur et cliquez sur <strong>Envoyer</strong>.",
+  ],
+  [Role.DISTRIBUTOR]: [
+    "Acceptez ou refusez les lots livrés par le transporteur.",
+    "Divisez si besoin un lot en plusieurs envois avec <em>Plus</em> puis <strong>Diviser le lot</strong>.",
+    "Choisissez le détaillant et cliquez sur <strong>Envoyer</strong>.",
+  ],
+  [Role.RETAILER]: [
+    "Acceptez le lot à la réception, après l'avoir vérifié.",
+    "Cliquez sur <strong>Mettre en vente</strong> quand les bouteilles sont en rayon.",
+    "Vos clients vérifient le parcours en scannant le QR code de l'étiquette.",
+  ],
+};
+
 const $ = (id) => document.getElementById(id);
+
+/** Affiche l'aide du rôle. Ouverte à la première visite, puis selon le dernier choix. */
+function renderHelp(role) {
+  const panel = $("help");
+  const key = `olivechain.help.${role}`;
+  panel.innerHTML = `<summary>Comment faire ?</summary>
+    <ol class="steps">${HELP[role].map((s) => `<li>${s}</li>`).join("")}</ol>
+    <p class="more">Toutes les explications sont dans le <a href="guide.html#roles">guide d'utilisation</a>.</p>`;
+  panel.open = localStorage.getItem(key) !== "closed";
+  panel.addEventListener("toggle", () => localStorage.setItem(key, panel.open ? "open" : "closed"));
+  panel.hidden = false;
+}
 
 function setHeading(title, subtitle = "") {
   $("page-title").textContent = title;
@@ -40,7 +82,7 @@ async function main() {
     message(
       "MetaMask est requis",
       "L'espace acteur signe les opérations avec MetaMask. Installez l'extension, puis rechargez la page.",
-      `<a class="btn btn-ghost" href="https://metamask.io/download/" target="_blank" rel="noopener">Installer MetaMask</a>`
+      `<a class="btn btn-ghost" href="https://metamask.io/download/" target="_blank" rel="noopener">Installer MetaMask</a> <a class="btn btn-ghost" href="guide.html#metamask">Voir le guide</a>`
     );
     return;
   }
@@ -68,7 +110,21 @@ async function main() {
   const chainId = await getChainId();
   $("network").textContent = chainId === EXPECTED_CHAIN_ID ? `OliveChain Local (${chainId})` : `Chain ID ${chainId}`;
   if (chainId !== EXPECTED_CHAIN_ID) {
-    toast(`MetaMask est sur le réseau ${chainId}. Basculez sur OliveChain Local (${EXPECTED_CHAIN_ID}).`, "warning", 0);
+    $("actor-name").textContent = "Mauvais réseau";
+    setHeading("Changez de réseau");
+    message(
+      "MetaMask n'est pas sur le réseau OliveChain",
+      `MetaMask est connecté au réseau ${chainId}. Les lots OliveChain se trouvent sur le réseau OliveChain Local (${EXPECTED_CHAIN_ID}). Le bouton ci-dessous l'ajoute à MetaMask si besoin, puis bascule dessus.`,
+      `<button class="btn" id="switch">Basculer sur OliveChain Local</button>`
+    );
+    $("switch").addEventListener("click", async () => {
+      try {
+        await switchToOliveChain(); // la page se recharge via l'événement chainChanged
+      } catch (e) {
+        toast(escapeHtml(errMsg(e)), "error");
+      }
+    });
+    return;
   }
 
   const contracts = await loadContracts(window.ethereum);
@@ -86,7 +142,7 @@ async function main() {
     setHeading("Accès non autorisé");
     message(
       "Cette adresse n'est pas enregistrée",
-      "Demandez à l'administrateur de la plateforme d'enregistrer votre adresse avec votre rôle.",
+      `Demandez à l'administrateur de la plateforme d'enregistrer cette adresse avec votre rôle : <code>${account}</code>`,
       `<a class="btn btn-ghost" href="traceability.html">Vérifier un lot</a>`
     );
     return;
@@ -101,6 +157,7 @@ async function main() {
   }
 
   setHeading(...HEADINGS[actor.role]);
+  renderHelp(actor.role);
   const module = await import(MODULES[actor.role]);
   const content = $("content");
   const ctx = {
