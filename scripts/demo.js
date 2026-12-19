@@ -45,8 +45,13 @@ module.exports = async function (callback) {
     await accept(b, transporter);
     await send(b, transporter, distributor);
 
-    // Lot 3 : encore à l'huilerie
-    await create("MAH-2026-007", "Mahdia, Sahel, Tunisia", 750, "2026-12-02");
+    // Lot 3 : mis en bouteille à l'huilerie (division en deux lots), un lot enfant part en livraison
+    const c = await create("MAH-2026-007", "Mahdia, Sahel, Tunisia", 750, "2026-12-02");
+    await sc.splitBatch(c, [250, 250], ["MAH-2026-007-B1", "MAH-2026-007-B2"], { from: producer });
+    const child = c + 1;
+    console.log(`lot #${c} divisé : lots #${child} et #${child + 1}`);
+    await send(child, producer, transporter);
+    await accept(child, transporter);
 
     console.log("Démonstration prête : ouvrez traceability.html?id=1");
     callback();
