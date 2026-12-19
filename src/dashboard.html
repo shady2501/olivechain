@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mon espace — OliveChain</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html">🫒 OliveChain</a>
+    <nav>
+      <a href="dashboard.html" class="active">Mon espace</a>
+      <a href="traceability.html">Traçabilité</a>
+    </nav>
+    <span id="network" class="network"></span>
+  </header>
+
+  <main class="container">
+    <section class="card identity">
+      <div><span class="label">Adresse</span><code id="account">—</code></div>
+      <div><span class="label">Nom</span><span id="actor-name">—</span></div>
+      <div><span class="label">Organisation</span><span id="actor-org">—</span></div>
+      <div><span class="label">Rôle</span><span id="actor-role">—</span></div>
+      <div><span class="label">Statut</span><span id="actor-status">—</span></div>
+    </section>
+
+    <div id="content"><section class="card">Chargement…</section></div>
+  </main>
+
+  <script src="lib/web3.min.js"></script>
+  <script type="module" src="js/dashboard.js"></script>
+</body>
+</html>
