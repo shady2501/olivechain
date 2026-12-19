@@ -8,6 +8,13 @@ module.exports = async function (callback) {
   try {
     const [, producer, transporter, distributor, retailer] = await web3.eth.getAccounts();
     const sc = await SupplyChain.deployed();
+
+    // Déjà exécuté sur cette blockchain ? (les numéros de lot sont uniques)
+    if (await sc.batchNumberUsed(web3.utils.keccak256("SOU-2026-001"))) {
+      console.log("Les lots de démonstration existent déjà : ouvrez traceability.html?id=1");
+      return callback();
+    }
+
     const nextId = async () => Number(await sc.nextBatchId());
 
     const create = async (number, origin, qty, date) => {
