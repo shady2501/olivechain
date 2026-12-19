@@ -3,48 +3,97 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="OliveChain : traçabilité blockchain de l'huile d'olive du Sahel tunisien, de l'huilerie à la table.">
   <title>OliveChain — Traçabilité de l'huile d'olive du Sahel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gloock&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="index.html">🫒 OliveChain</a>
-    <nav>
-      <a href="dashboard.html">Mon espace</a>
-      <a href="traceability.html">Traçabilité</a>
+  <header class="site-header">
+    <a class="brand" href="index.html"><span class="leaf" aria-hidden="true"></span>OliveChain</a>
+    <nav aria-label="Navigation principale">
+      <a href="dashboard.html">Espace acteur</a>
+      <a href="traceability.html">Vérifier un lot</a>
     </nav>
   </header>
 
-  <main class="container">
+  <main>
     <section class="hero">
-      <h1>🫒 OliveChain</h1>
-      <p><strong>Traçabilité blockchain de l'huile d'olive du Sahel tunisien</strong> — Sousse, Monastir, Mahdia.</p>
-      <p>Suivez chaque lot de l'huilerie jusqu'au consommateur. Chaque création, transfert, réception et incident
-        est validé par un smart contract et enregistré sur la blockchain.</p>
-      <div class="flow">
-        <span>🌱 Producteur</span>→<span>🚚 Transporteur</span>→<span>🏭 Distributeur</span>→<span>🏪 Détaillant</span>→<span>🛒 Consommateur</span>
+      <div>
+        <h1>De l'huilerie à la table, chaque lot laisse une trace.</h1>
+        <p class="hero-lede">
+          Les huileries de Sousse, Monastir et Mahdia enregistrent chaque lot sur la blockchain.
+          Chaque transport, chaque réception et chaque incident y est inscrit, sans retouche possible.
+        </p>
       </div>
-      <div class="hero-actions">
-        <button class="btn btn-lg" id="connect">Connecter MetaMask</button>
-        <a class="btn btn-lg btn-ghost" href="traceability.html">Vérifier un produit</a>
+
+      <div class="verify-panel">
+        <h2>Vérifier une bouteille</h2>
+        <p>Saisissez le numéro de lot indiqué sur l'étiquette.</p>
+        <form class="verify-form" id="verify-form">
+          <label class="visually-hidden" for="lot-id">Numéro de lot</label>
+          <input id="lot-id" type="number" min="1" inputmode="numeric" placeholder="Ex. 1" required>
+          <button class="btn btn-lg" type="submit">Voir le parcours</button>
+        </form>
+        <hr class="divider">
+        <div class="actor-access">
+          <span>Vous êtes huilerie, transporteur ou commerçant ?</span>
+          <button class="btn btn-ghost" id="connect">Connecter MetaMask</button>
+        </div>
+        <p id="status"></p>
       </div>
-      <p id="status" class="muted"></p>
+    </section>
+
+    <section class="route-section" aria-labelledby="route-title">
+      <h2 id="route-title" class="visually-hidden">Le parcours d'un lot</h2>
+      <ol class="route">
+        <li><span class="leaf" aria-hidden="true"></span><div><h3>Huilerie</h3><p>Le producteur crée le lot : origine, quantité, date de trituration.</p></div></li>
+        <li><span class="leaf" aria-hidden="true"></span><div><h3>Transport</h3><p>Le transporteur confirme la prise en charge, ou la refuse.</p></div></li>
+        <li><span class="leaf" aria-hidden="true"></span><div><h3>Distribution</h3><p>Le distributeur réceptionne et prépare les envois.</p></div></li>
+        <li><span class="leaf" aria-hidden="true"></span><div><h3>Épicerie</h3><p>Le détaillant reçoit le lot et le met en vente.</p></div></li>
+        <li><span class="leaf" aria-hidden="true"></span><div><h3>Votre table</h3><p>Vous vérifiez tout le parcours avec le numéro de lot.</p></div></li>
+      </ol>
+    </section>
+
+    <section class="facts" aria-label="Garanties">
+      <div>
+        <h3>Ordre respecté</h3>
+        <p>Un lot ne peut pas sauter d'étape : le contrat refuse tout transfert hors de la chaîne.</p>
+      </div>
+      <div>
+        <h3>Remise confirmée</h3>
+        <p>Un lot ne change de mains que lorsque le destinataire accepte la livraison.</p>
+      </div>
+      <div>
+        <h3>Incidents visibles</h3>
+        <p>Une température anormale ou un emballage abîmé reste inscrit dans l'historique du lot.</p>
+      </div>
     </section>
   </main>
+
+  <footer class="site-footer">OliveChain, huile d'olive du Sahel tunisien.</footer>
 
   <script src="lib/web3.min.js"></script>
   <script type="module">
     import { hasMetaMask, connectWallet, getConnectedAccount } from "./js/wallet.js";
     import { toast, errMsg, escapeHtml } from "./js/app.js";
 
+    document.getElementById("verify-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const id = document.getElementById("lot-id").value.trim();
+      if (id) window.location.href = `traceability.html?id=${encodeURIComponent(id)}`;
+    });
+
     const btn = document.getElementById("connect");
     const status = document.getElementById("status");
 
     if (!hasMetaMask()) {
-      status.textContent = "MetaMask n'est pas détecté. Installez l'extension pour accéder à votre espace.";
+      status.textContent = "Installez l'extension MetaMask pour accéder à l'espace acteur.";
       btn.disabled = true;
     } else if (await getConnectedAccount()) {
-      btn.textContent = "Accéder à mon espace";
+      btn.textContent = "Ouvrir mon espace";
     }
 
     btn.addEventListener("click", async () => {
