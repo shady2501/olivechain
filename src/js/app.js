@@ -55,7 +55,7 @@ export function toast(message, type = "info", timeout = 6000) {
 /** Extrait un message lisible d'une erreur Web3/MetaMask (dont le message `require`). */
 export function errMsg(e) {
   if (!e) return "Erreur inconnue";
-  if (e.code === 4001 || /User denied|user rejected/i.test(e.message || "")) return "Transaction refusée dans MetaMask.";
+  if (e.code === 4001 || /User denied|user rejected/i.test(e.message || "")) return "Transaction annulée dans MetaMask. Rien n'a été inscrit.";
   let raw;
   try {
     raw = JSON.stringify(e, (k, v) => (typeof v === "bigint" ? v.toString() : v));
@@ -67,7 +67,7 @@ export function errMsg(e) {
     all.match(/reverted with reason string '([^']+)'/) ||
     all.match(/revert(?:ed)?:? ([^"\\]+?)(?:"|\\|$)/) ||
     all.match(/"reason":"([^"]+)"/);
-  if (m) return `Refusé par le contrat : ${m[1].trim()}`;
+  if (m) return `Le contrat a refusé l'opération : ${m[1].trim()}`;
   return e.message || String(e);
 }
 
@@ -75,19 +75,22 @@ export function errMsg(e) {
  * Envoie une transaction et gère les notifications.
  * @param method  contract.methods.xxx(...)
  * @param from    adresse émettrice
- * @param label   libellé de l'action
+ * @param label   résultat affiché en cas de succès (ex. « Lot envoyé »)
  */
 export async function sendTx(method, from, label) {
-  const pending = toast(`⏳ ${escapeHtml(label)} : confirmez dans MetaMask…`, "info", 0);
+  const pending = toast(`Confirmez la transaction dans MetaMask.`, "info", 0);
   try {
     const receipt = await method.send({ from });
     pending.remove();
-    toast(`✅ ${escapeHtml(label)} réussi<br><small>tx ${shortAddr(receipt.transactionHash)} · bloc ${receipt.blockNumber}</small>`, "success");
+    toast(
+      `${escapeHtml(label)}<small>Inscrit au bloc ${receipt.blockNumber}, transaction ${shortAddr(receipt.transactionHash)}</small>`,
+      "success"
+    );
     return receipt;
   } catch (e) {
     pending.remove();
     console.error(e);
-    toast(`❌ ${escapeHtml(errMsg(e))}`, "error", 9000);
+    toast(escapeHtml(errMsg(e)), "error", 9000);
     return null;
   }
 }

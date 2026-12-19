@@ -11,21 +11,46 @@ const MODULES = {
   [Role.RETAILER]: "./retailer.js",
 };
 
+// Titre et sous-titre de la page selon le rôle
+const HEADINGS = {
+  [Role.ADMIN]: ["Participants", "Enregistrez les acteurs de la filière et gérez leur accès."],
+  [Role.PRODUCER]: ["Mes lots", "Enregistrez vos lots d'huile et confiez-les à un transporteur."],
+  [Role.TRANSPORTER]: ["Livraisons", "Confirmez les prises en charge et remettez les lots au distributeur."],
+  [Role.DISTRIBUTOR]: ["Réceptions", "Réceptionnez les lots et expédiez-les aux détaillants."],
+  [Role.RETAILER]: ["Arrivages", "Réceptionnez les lots et mettez-les en vente."],
+};
+
 const $ = (id) => document.getElementById(id);
 
-async function main() {
-  const content = $("content");
+function setHeading(title, subtitle = "") {
+  $("page-title").textContent = title;
+  $("page-subtitle").textContent = subtitle;
+}
 
+function message(title, body, action = "") {
+  $("content").innerHTML = `<section class="card"><h2>${title}</h2><p class="hint">${body}</p>${action}</section>`;
+}
+
+async function main() {
   if (!hasMetaMask()) {
-    content.innerHTML = `<section class="card"><p>MetaMask n'est pas installé. Installez l'extension puis rechargez la page.</p></section>`;
+    $("actor-name").textContent = "Non connecté";
+    message(
+      "MetaMask est requis",
+      "L'espace acteur signe les opérations avec MetaMask. Installez l'extension, puis rechargez la page.",
+      `<a class="btn btn-ghost" href="https://metamask.io/download/" target="_blank" rel="noopener">Installer MetaMask</a>`
+    );
     return;
   }
   watchWallet();
 
-  let account = await getConnectedAccount();
+  const account = await getConnectedAccount();
   if (!account) {
-    content.innerHTML = `<section class="card center"><p>Connectez votre portefeuille pour accéder à votre espace.</p>
-      <button class="btn" id="connect">Connecter MetaMask</button></section>`;
+    $("actor-name").textContent = "Non connecté";
+    message(
+      "Connectez votre portefeuille",
+      "Votre adresse permet au contrat de reconnaître votre rôle dans la filière.",
+      `<button class="btn" id="connect">Connecter MetaMask</button>`
+    );
     $("connect").addEventListener("click", async () => {
       try {
         await connectWallet();
@@ -38,9 +63,9 @@ async function main() {
   }
 
   const chainId = await getChainId();
-  $("network").textContent = `Chain ID ${chainId}`;
+  $("network").textContent = chainId === EXPECTED_CHAIN_ID ? `OliveChain Local (${chainId})` : `Chain ID ${chainId}`;
   if (chainId !== EXPECTED_CHAIN_ID) {
-    toast(`⚠️ MetaMask est sur le Chain ID ${chainId}, attendu ${EXPECTED_CHAIN_ID} (Ganache).`, "warning", 0);
+    toast(`MetaMask est sur le réseau ${chainId}. Basculez sur OliveChain Local (${EXPECTED_CHAIN_ID}).`, "warning", 0);
   }
 
   const contracts = await loadContracts(window.ethereum);
@@ -48,26 +73,33 @@ async function main() {
 
   // Le rôle affiché vient du smart contract, pas du frontend.
   $("account").textContent = account;
-  $("actor-name").textContent = actor.name || "—";
-  $("actor-org").textContent = actor.organization || "—";
+  $("actor-name").textContent = actor.name || "Compte inconnu";
+  $("actor-org").textContent = actor.organization;
   $("actor-role").innerHTML = roleBadge(actor.role);
-  $("actor-status").innerHTML = actor.role === Role.NONE
-    ? "—"
-    : actor.active ? `<span class="badge ok">Actif</span>` : `<span class="badge off">Inactif</span>`;
+  $("actor-status").innerHTML =
+    actor.role === Role.NONE ? "" : actor.active ? `<span class="badge ok">Actif</span>` : `<span class="badge off">Inactif</span>`;
 
   if (actor.role === Role.NONE) {
-    content.innerHTML = `<section class="card"><h2>Compte non enregistré</h2>
-      <p>Cette adresse n'a aucun rôle dans le contrat. Demandez à l'administrateur de vous enregistrer.</p>
-      <p class="muted">Vous pouvez toujours consulter la <a href="traceability.html">traçabilité publique</a>.</p></section>`;
+    setHeading("Accès non autorisé");
+    message(
+      "Cette adresse n'est pas enregistrée",
+      "Demandez à l'administrateur de la plateforme d'enregistrer votre adresse avec votre rôle.",
+      `<a class="btn btn-ghost" href="traceability.html">Vérifier un lot</a>`
+    );
     return;
   }
   if (!actor.active) {
-    content.innerHTML = `<section class="card"><h2>Compte désactivé</h2>
-      <p>Votre compte ${ROLES[actor.role]} est désactivé : le contrat refusera vos opérations.</p></section>`;
+    setHeading("Compte désactivé");
+    message(
+      "Vos opérations sont suspendues",
+      `Votre compte ${ROLES[actor.role].toLowerCase()} a été désactivé par l'administrateur. Le contrat refusera vos transactions jusqu'à sa réactivation.`
+    );
     return;
   }
 
+  setHeading(...HEADINGS[actor.role]);
   const module = await import(MODULES[actor.role]);
+  const content = $("content");
   const ctx = {
     ...contracts,
     account,
@@ -79,7 +111,7 @@ async function main() {
 
 function showError(e) {
   console.error(e);
-  $("content").innerHTML = `<section class="card error"><h2>Erreur</h2><p>${escapeHtml(e.message || e)}</p></section>`;
+  $("content").innerHTML = `<section class="card error"><h2>Impossible de charger votre espace</h2><p>${escapeHtml(e.message || e)}</p></section>`;
 }
 
 main().catch(showError);

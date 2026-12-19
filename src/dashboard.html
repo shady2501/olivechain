@@ -3,30 +3,48 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mon espace — OliveChain</title>
+  <title>Espace acteur — OliveChain</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gloock&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="index.html">🫒 OliveChain</a>
-    <nav>
-      <a href="dashboard.html" class="active">Mon espace</a>
-      <a href="traceability.html">Traçabilité</a>
-    </nav>
-    <span id="network" class="network"></span>
-  </header>
+  <div class="app">
+    <aside class="sidebar">
+      <a class="brand" href="index.html"><span class="leaf" aria-hidden="true"></span>OliveChain</a>
 
-  <main class="container">
-    <section class="card identity">
-      <div><span class="label">Adresse</span><code id="account">—</code></div>
-      <div><span class="label">Nom</span><span id="actor-name">—</span></div>
-      <div><span class="label">Organisation</span><span id="actor-org">—</span></div>
-      <div><span class="label">Rôle</span><span id="actor-role">—</span></div>
-      <div><span class="label">Statut</span><span id="actor-status">—</span></div>
-    </section>
+      <section class="passport" aria-label="Votre identité">
+        <p class="who" id="actor-name">Connexion…</p>
+        <p class="org" id="actor-org"></p>
+        <div class="tags"><span id="actor-role"></span><span id="actor-status"></span></div>
+        <dl>
+          <div><dt>Adresse</dt><dd><code id="account">—</code></dd></div>
+          <div><dt>Réseau</dt><dd id="network">—</dd></div>
+        </dl>
+      </section>
 
-    <div id="content"><section class="card">Chargement…</section></div>
-  </main>
+      <nav aria-label="Navigation">
+        <a href="dashboard.html" aria-current="page">Mon espace</a>
+        <a href="traceability.html">Vérifier un lot</a>
+        <a href="index.html">Accueil</a>
+      </nav>
+
+      <p class="foot">Le rôle affiché est lu dans le smart contract.</p>
+    </aside>
+
+    <main class="main">
+      <header class="page-head">
+        <div>
+          <h1 id="page-title">Mon espace</h1>
+          <p id="page-subtitle"></p>
+        </div>
+      </header>
+      <div id="content">
+        <section class="card"><div class="skeleton"></div><div class="skeleton"></div></section>
+      </div>
+    </main>
+  </div>
 
   <script src="lib/web3.min.js"></script>
   <script type="module" src="js/dashboard.js"></script>
