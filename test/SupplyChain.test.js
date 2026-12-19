@@ -3,7 +3,7 @@ const SupplyChain = artifacts.require("SupplyChain");
 const truffleAssert = require("truffle-assertions");
 
 const Role = { NONE: 0, ADMIN: 1, PRODUCER: 2, TRANSPORTER: 3, DISTRIBUTOR: 4, RETAILER: 5 };
-const Status = { CREATED: 0, IN_TRANSIT: 1, RECEIVED: 2, AVAILABLE_FOR_SALE: 3 };
+const Status = { CREATED: 0, IN_TRANSIT: 1, RECEIVED: 2, AVAILABLE_FOR_SALE: 3, SPLIT: 4 };
 const TStatus = { NONE: 0, PENDING: 1, ACCEPTED: 2, REJECTED: 3 };
 
 contract("SupplyChain", (accounts) => {
@@ -222,6 +222,82 @@ contract("SupplyChain", (accounts) => {
       await truffleAssert.reverts(sc.reportIncident(1, "x", { from: retailer }), "Only holder or pending receiver");
       await truffleAssert.reverts(sc.reportIncident(1, "x", { from: stranger }), "Caller is not an active actor");
       await truffleAssert.reverts(sc.reportIncident(1, "", { from: producer }), "Description required");
+    });
+  });
+
+  describe("découpage des lots", () => {
+    beforeEach(async () => {
+      await createBatch(); // lot #1 : 500 L chez le producteur
+    });
+
+    it("répartit une partie d'un lot en lots enfants", async () => {
+      const tx = await sc.splitBatch(1, [100, 150], ["SOU-B-01", "SOU-B-02"], { from: producer });
+      truffleAssert.eventEmitted(tx, "BatchSplit", (ev) => ev.batchId.toNumber() === 1 && ev.childId.toNumber() === 2);
+      truffleAssert.eventEmitted(tx, "BatchSplit", (ev) => ev.childId.toNumber() === 3 && ev.quantity.toNumber() === 150);
+
+      const parent = await sc.getBatch(1);
+      assert.equal(Number(parent.quantity), 250);
+      assert.equal(Number(parent.status), Status.CREATED);
+
+      const child = await sc.getBatch(2);
+      assert.equal(child.batchNumber, "SOU-B-01");
+      assert.equal(Number(child.quantity), 100);
+      assert.equal(Number(child.parentId), 1);
+      assert.equal(child.origin, "Sousse, Sahel, Tunisia");
+      assert.equal(child.producer, producer);
+      assert.equal(child.currentHolder, producer);
+      assert.equal(Number(child.status), Status.CREATED);
+
+      assert.deepEqual((await sc.getChildren(1)).map(Number), [2, 3]);
+      assert.equal(Number((await sc.getBatch(1)).parentId), 0);
+    });
+
+    it("un découpage total marque le parent SPLIT et le rend intransférable", async () => {
+      const tx = await sc.splitBatch(1, [200, 300], ["SOU-B-01", "SOU-B-02"], { from: producer });
+      truffleAssert.eventEmitted(tx, "BatchStatusUpdated", (ev) => ev.batchId.toNumber() === 1 && Number(ev.status) === Status.SPLIT);
+      assert.equal(await status(1), Status.SPLIT);
+      assert.equal(Number((await sc.getBatch(1)).quantity), 0);
+      await truffleAssert.reverts(sc.initiateTransfer(1, transporter, { from: producer }), "Batch cannot be transferred");
+      await truffleAssert.reverts(sc.splitBatch(1, [1], ["X"], { from: producer }), "Batch cannot be split");
+    });
+
+    it("les lots enfants suivent la chaîne normalement", async () => {
+      await sc.splitBatch(1, [100], ["SOU-B-01"], { from: producer });
+      await sc.initiateTransfer(2, transporter, { from: producer });
+      await sc.acceptTransfer(2, { from: transporter });
+      // le transporteur peut à son tour redécouper le lot reçu
+      await sc.splitBatch(2, [40, 60], ["SOU-C-01", "SOU-C-02"], { from: transporter });
+      const grandChild = await sc.getBatch(3);
+      assert.equal(Number(grandChild.parentId), 2);
+      assert.equal(grandChild.currentHolder, transporter);
+      assert.equal(Number(grandChild.status), Status.RECEIVED);
+      assert.equal(await status(2), Status.SPLIT);
+      assert.deepEqual((await sc.getBatchesHeldBy(transporter)).map(Number), [3, 4]);
+    });
+
+    it("refuse un découpage non autorisé ou invalide", async () => {
+      await truffleAssert.reverts(sc.splitBatch(1, [10], ["X-1"], { from: producer2 }), "Caller is not the current holder");
+      await truffleAssert.reverts(sc.splitBatch(1, [10], ["X-1"], { from: stranger }), "Caller is not an active actor");
+      await truffleAssert.reverts(sc.splitBatch(1, [400, 200], ["X-1", "X-2"], { from: producer }), "Split exceeds batch quantity");
+      await truffleAssert.reverts(sc.splitBatch(1, [10, 0], ["X-1", "X-2"], { from: producer }), "Quantity must be positive");
+      await truffleAssert.reverts(sc.splitBatch(1, [10, 20], ["X-1"], { from: producer }), "Invalid split parameters");
+      await truffleAssert.reverts(sc.splitBatch(1, [], [], { from: producer }), "Invalid split parameters");
+      await truffleAssert.reverts(sc.splitBatch(1, [10], ["OLIVE-001"], { from: producer }), "Batch number already used");
+      await truffleAssert.reverts(sc.splitBatch(1, [10, 10], ["X-1", "X-1"], { from: producer }), "Batch number already used");
+      await truffleAssert.reverts(sc.splitBatch(42, [10], ["X-1"], { from: producer }), "Batch does not exist");
+    });
+
+    it("refuse de découper un lot en transit", async () => {
+      await sc.initiateTransfer(1, transporter, { from: producer });
+      await truffleAssert.reverts(sc.splitBatch(1, [10], ["X-1"], { from: producer }), "Batch cannot be split");
+    });
+
+    it("limite le nombre de lots enfants par opération", async () => {
+      const n = 21;
+      await truffleAssert.reverts(
+        sc.splitBatch(1, Array(n).fill(1), Array.from({ length: n }, (_, i) => `X-${i}`), { from: producer }),
+        "Too many child batches"
+      );
     });
   });
 });
