@@ -2,6 +2,9 @@
 import { ROLES, Role, roleBadge, toast, errMsg, escapeHtml } from "./app.js";
 import { hasMetaMask, connectWallet, getConnectedAccount, getChainId, watchWallet, EXPECTED_CHAIN_ID } from "./wallet.js";
 import { loadContracts, readActor } from "./contract.js";
+import { enableQrActions } from "./qr.js";
+
+enableQrActions();
 
 const MODULES = {
   [Role.ADMIN]: "./admin.js",

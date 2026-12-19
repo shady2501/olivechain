@@ -46,7 +46,7 @@ window.addEventListener("scroll", () => document.querySelectorAll("details.menu[
 const extraActions = [];
 /** @param action { label, key, handler(ctx, batch) } */
 export function registerBatchAction(action) {
-  extraActions.push(action);
+  if (!extraActions.some((a) => a.key === action.key)) extraActions.push(action);
 }
 
 /** Section « Transferts en attente » : accepter / refuser / signaler un incident. */
