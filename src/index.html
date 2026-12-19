@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OliveChain — Traçabilité de l'huile d'olive du Sahel</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html">🫒 OliveChain</a>
+    <nav>
+      <a href="dashboard.html">Mon espace</a>
+      <a href="traceability.html">Traçabilité</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>🫒 OliveChain</h1>
+      <p><strong>Traçabilité blockchain de l'huile d'olive du Sahel tunisien</strong> — Sousse, Monastir, Mahdia.</p>
+      <p>Suivez chaque lot de l'huilerie jusqu'au consommateur. Chaque création, transfert, réception et incident
+        est validé par un smart contract et enregistré sur la blockchain.</p>
+      <div class="flow">
+        <span>🌱 Producteur</span>→<span>🚚 Transporteur</span>→<span>🏭 Distributeur</span>→<span>🏪 Détaillant</span>→<span>🛒 Consommateur</span>
+      </div>
+      <div class="hero-actions">
+        <button class="btn btn-lg" id="connect">Connecter MetaMask</button>
+        <a class="btn btn-lg btn-ghost" href="traceability.html">Vérifier un produit</a>
+      </div>
+      <p id="status" class="muted"></p>
+    </section>
+  </main>
+
+  <script src="lib/web3.min.js"></script>
+  <script type="module">
+    import { hasMetaMask, connectWallet, getConnectedAccount } from "./js/wallet.js";
+    import { toast, errMsg, escapeHtml } from "./js/app.js";
+
+    const btn = document.getElementById("connect");
+    const status = document.getElementById("status");
+
+    if (!hasMetaMask()) {
+      status.textContent = "MetaMask n'est pas détecté. Installez l'extension pour accéder à votre espace.";
+      btn.disabled = true;
+    } else if (await getConnectedAccount()) {
+      btn.textContent = "Accéder à mon espace";
+    }
+
+    btn.addEventListener("click", async () => {
+      try {
+        await connectWallet();
+        window.location.href = "dashboard.html";
+      } catch (e) {
+        toast(escapeHtml(errMsg(e)), "error");
+      }
+    });
+  </script>
+</body>
+</html>
