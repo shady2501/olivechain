@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Traçabilité — OliveChain</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html">🫒 OliveChain</a>
+    <nav>
+      <a href="dashboard.html">Mon espace</a>
+      <a href="traceability.html" class="active">Traçabilité</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <h1>Vérifier un produit</h1>
+      <p class="muted">Entrez l'identifiant du lot pour afficher son parcours complet, lu directement sur la blockchain.</p>
+      <form id="search-form" class="search">
+        <input id="batch-id" type="number" min="1" placeholder="ID du lot (ex. 1)" required>
+        <button class="btn" type="submit">Rechercher</button>
+        <label class="check"><input type="checkbox" id="show-status"> afficher les changements de statut</label>
+      </form>
+    </section>
+    <div id="result"></div>
+  </main>
+
+  <script src="lib/web3.min.js"></script>
+  <script type="module" src="js/traceability.js"></script>
+</body>
+</html>
