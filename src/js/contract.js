@@ -55,6 +55,7 @@ export async function readBatch(supplyChain, id) {
     producer: b.producer,
     currentHolder: b.currentHolder,
     status: Number(b.status),
+    parentId: Number(b.parentId),
   };
 }
 

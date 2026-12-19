@@ -53,7 +53,7 @@ export async function render(ctx, container) {
       <td>${roleBadge(a.role)}</td>
       <td title="${a.address}"><code>${shortAddr(a.address)}</code></td>
       <td>${a.active ? `<span class="badge ok">Actif</span>` : `<span class="badge off">Inactif</span>`}</td>
-      <td class="actions">${btn}</td>
+      <td class="actions"><div class="row-actions">${btn}</div></td>
     </tr>`;
   });
 
