@@ -24,6 +24,7 @@ Producteur → Transporteur → Distributeur → Détaillant → Consommateur
 - **Division des lots** (mise en bouteille, reconditionnement) : un lot peut être réparti en lots enfants, qui héritent de son origine et de son historique.
 - **Incidents** signalés par le détenteur ou par le destinataire d'un transfert en attente.
 - **Mise en vente** par le détaillant.
+- **Étiquettes QR** : chaque lot a une étiquette imprimable, dont le QR code ouvre son parcours public.
 - **Traçabilité publique** : historique reconstruit à partir des événements on-chain, consultable sans compte.
 - **Tableaux de bord par rôle** : le rôle est toujours lu dans le contrat, jamais décidé par le frontend.
 
@@ -61,7 +62,7 @@ scripts/
   seed.js                 enregistre les acteurs de démonstration
   demo.js                 crée des lots de démonstration avec un parcours réaliste
   sync-abi.js             copie les ABI et adresses déployées vers src/abi/
-  copy-web3.js            copie web3.min.js vers src/lib/
+  copy-libs.js            copie web3.min.js et qrcode.js vers src/lib/
 src/
   index.html              accueil et connexion du wallet
   dashboard.html          espace de l'acteur connecté
@@ -101,6 +102,7 @@ npm run serve         # http://localhost:8080
 | Script | Rôle |
 |---|---|
 | `npm run chain` | Ganache sur `127.0.0.1:7545`, Chain ID 1337, Network ID 5777, 10 comptes déterministes |
+| `npm run chain:lan` | Comme `chain`, mais accessible depuis le réseau local (test du QR code sur téléphone) |
 | `npm run compile` | Compile les contrats |
 | `npm test` | Lance les tests (nécessite `npm run chain`) |
 | `npm run migrate` | Redéploie les contrats et met à jour `src/abi/` |
@@ -127,6 +129,17 @@ npm run serve         # http://localhost:8080
 | 5 | Compte sans rôle (tests de sécurité) |
 
 ⚠️ Ces clés de développement sont publiques. Ne les utilisez jamais avec de vrais fonds.
+
+## Tester le QR code sur un téléphone
+
+Le QR code pointe vers l'adresse utilisée pour ouvrir le site. `localhost` ne fonctionne donc que sur l'ordinateur lui-même.
+
+1. Lancez `npm run chain:lan` au lieu de `npm run chain`, puis `npm run serve`.
+2. Trouvez l'adresse IP locale de l'ordinateur (`ipconfig` sous Windows, par exemple `192.168.1.20`).
+3. Ouvrez le site avec cette adresse : `http://192.168.1.20:8080`. Les QR codes générés pointeront alors vers elle.
+4. Scannez l'étiquette avec un téléphone connecté au même Wi-Fi. La page de traçabilité lit la blockchain directement, sans MetaMask.
+
+> `chain:lan` expose la blockchain de développement au réseau local. À n'utiliser que sur un réseau de confiance.
 
 ## Règles métier
 
