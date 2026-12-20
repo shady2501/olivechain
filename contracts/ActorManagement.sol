@@ -10,7 +10,8 @@ contract ActorManagement {
         PRODUCER,
         TRANSPORTER,
         DISTRIBUTOR,
-        RETAILER
+        RETAILER,
+        LABORATORY // hors chaîne de transfert : certifie la qualité des lots
     }
 
     struct Actor {

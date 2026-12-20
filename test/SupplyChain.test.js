@@ -2,7 +2,7 @@ const ActorManagement = artifacts.require("ActorManagement");
 const SupplyChain = artifacts.require("SupplyChain");
 const truffleAssert = require("truffle-assertions");
 
-const Role = { NONE: 0, ADMIN: 1, PRODUCER: 2, TRANSPORTER: 3, DISTRIBUTOR: 4, RETAILER: 5 };
+const Role = { NONE: 0, ADMIN: 1, PRODUCER: 2, TRANSPORTER: 3, DISTRIBUTOR: 4, RETAILER: 5, LABORATORY: 6 };
 const Status = { CREATED: 0, IN_TRANSIT: 1, RECEIVED: 2, AVAILABLE_FOR_SALE: 3, SPLIT: 4 };
 const TStatus = { NONE: 0, PENDING: 1, ACCEPTED: 2, REJECTED: 3 };
 

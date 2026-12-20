@@ -1,7 +1,7 @@
 const ActorManagement = artifacts.require("ActorManagement");
 const truffleAssert = require("truffle-assertions");
 
-const Role = { NONE: 0, ADMIN: 1, PRODUCER: 2, TRANSPORTER: 3, DISTRIBUTOR: 4, RETAILER: 5 };
+const Role = { NONE: 0, ADMIN: 1, PRODUCER: 2, TRANSPORTER: 3, DISTRIBUTOR: 4, RETAILER: 5, LABORATORY: 6 };
 
 contract("ActorManagement", (accounts) => {
   const [admin, producer, transporter, stranger] = accounts;
