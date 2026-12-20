@@ -621,6 +621,31 @@ td.lot-cell { white-space: nowrap; }
 /* ==========================================================================
    Responsive et accessibilité
    ========================================================================== */
+/* ==========================================================================
+   Fiche produit et indication de provenance
+   ========================================================================== */
+.badge.ip { background: var(--oil-200); color: #6b560f; }
+.badge.ip::before { border-radius: 50% 0; transform: rotate(45deg); opacity: 1; background: var(--oil-600); }
+.lot-sheet .ip-line { margin-top: 10px; }
+.field-note { display: block; margin-top: 4px; font-size: var(--fs-sm); font-weight: 400; color: var(--text-soft); }
+.card.feature .field-note { color: var(--sage-300); }
+.ip-claim { grid-column: 1 / -1; padding: 12px 14px; border: 1px dashed rgba(201, 211, 191, 0.35); border-radius: var(--radius-sm); }
+.ip-claim label.check { color: var(--lime-0); }
+.ip-claim label.check:has(input:disabled) { color: var(--sage-300); opacity: 0.8; }
+.ip-claim label.check input { accent-color: var(--oil-500); }
+.ip-claim .field-note { margin-left: 24px; }
+.form-grid.form-top { align-items: start; }
+.form-top > .btn { justify-self: start; }
+.nowrap { white-space: nowrap; }
+.qr-ip { margin-top: 4px; font-size: var(--fs-sm); font-weight: 600; color: var(--oil-600); }
+.chip-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; padding: 0; list-style: none; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 4px 4px 12px; border-radius: 999px; background: var(--oil-200); color: #5a480c; font-weight: 500; }
+.chip-remove { width: 26px; height: 26px; border: 0; border-radius: 50%; background: transparent; color: inherit; font-size: 1.1rem; line-height: 1; cursor: pointer; }
+.chip-remove:hover,
+.chip-remove:focus-visible { background: rgba(90, 72, 12, 0.14); }
+.inline-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+.inline-form label { flex: 0 1 280px; }
+
 @media (max-width: 960px) {
   .hero { grid-template-columns: 1fr; gap: 36px; padding-top: 32px; }
   .facts { grid-template-columns: 1fr; gap: 28px; }

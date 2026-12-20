@@ -29,9 +29,11 @@ const HELP = {
     "Demandez à chaque acteur son adresse MetaMask (elle commence par 0x).",
     "Dans <em>Nouveau participant</em>, renseignez l'adresse, le nom, l'organisation et le rôle, puis enregistrez.",
     "Désactivez un participant pour suspendre ses opérations, et réactivez-le à tout moment.",
+    "Tenez à jour la liste des délégations de l'<strong>indication de provenance « Huile d'olive de Monastir »</strong>.",
   ],
   [Role.PRODUCER]: [
-    "Enregistrez un lot dans <em>Nouveau lot</em>. Le numéro doit être unique.",
+    "Enregistrez un lot dans <em>Nouveau lot</em> avec sa variété et la délégation des oliveraies. Le numéro doit être unique.",
+    "Pour un lot Chemlali de Jemmal, Moknine ou d'une autre délégation autorisée, cochez l'<strong>indication de provenance de Monastir</strong>.",
     "Pour une mise en bouteille, ouvrez <em>Plus</em> puis <strong>Diviser le lot</strong>.",
     "Imprimez l'étiquette avec <em>Plus</em> puis <strong>Étiquette QR</strong>.",
     "Choisissez un transporteur et cliquez sur <strong>Envoyer</strong>. Le lot reste chez vous jusqu'à sa confirmation.",
