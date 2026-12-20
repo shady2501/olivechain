@@ -1,6 +1,6 @@
 // QR codes de traçabilité : étiquette imprimable par lot et partage du parcours.
 /* global qrcode */
-import { escapeHtml, fmtDate, openDialog, toast } from "./app.js";
+import { escapeHtml, fmtDate, openDialog, toast, IP_MONASTIR } from "./app.js";
 import { registerBatchAction } from "./batch-ops.js";
 
 /** URL publique du parcours d'un lot (même hôte que la page courante). */
@@ -25,6 +25,8 @@ function labelHtml(batch) {
         <p class="qr-brand"><span class="leaf" aria-hidden="true"></span>OliveChain</p>
         <p class="qr-product">${escapeHtml(batch.productName)}</p>
         <p class="qr-origin">${escapeHtml(batch.origin)}</p>
+        ${batch.variety ? `<p class="qr-meta">${escapeHtml(batch.variety)}${batch.delegation ? `, oliveraies de ${escapeHtml(batch.delegation)}` : ""}</p>` : ""}
+        ${batch.monastirIP ? `<p class="qr-ip">Indication de provenance <span class="nowrap">«&nbsp;${IP_MONASTIR}&nbsp;»</span></p>` : ""}
         <p class="qr-meta">Lot ${escapeHtml(batch.batchNumber)}${batch.productionDate ? `, trituration du ${fmtDate(batch.productionDate, false)}` : ""}</p>
         <p class="qr-cta">Scannez pour vérifier l'origine et le parcours de cette huile.</p>
       </div>

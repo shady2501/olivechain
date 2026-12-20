@@ -1,5 +1,5 @@
 // Page publique : recherche d'un lot et reconstruction de son parcours à partir des événements.
-import { ROLES, STATUSES, Status, statusBadge, fmtDate, shortAddr, escapeHtml, errMsg } from "./app.js";
+import { ROLES, STATUSES, Status, statusBadge, fmtDate, shortAddr, escapeHtml, errMsg, campaignOf, ipBadge } from "./app.js";
 import { hasMetaMask } from "./wallet.js";
 import { loadContracts, readBatch, readActor, READ_ONLY_RPC } from "./contract.js";
 import { qrSvg, lotUrl, showLabel } from "./qr.js";
@@ -137,10 +137,14 @@ async function search(id) {
           <p class="product">${escapeHtml(b.productName)}</p>
           <p class="origin">${escapeHtml(b.origin)}</p>
           <span class="number">Lot #${b.id}, ${escapeHtml(b.batchNumber)}</span>
+          ${b.monastirIP ? `<p class="ip-line">${ipBadge()}</p>` : ""}
           <dl class="details">
             <dt>Statut</dt><dd>${statusBadge(b.status)}</dd>
             <dt>Quantité</dt><dd>${b.quantity} litres</dd>
+            ${b.variety ? `<dt>Variété</dt><dd>${escapeHtml(b.variety)}</dd>` : ""}
+            ${b.delegation ? `<dt>Oliveraies</dt><dd>Délégation de ${escapeHtml(b.delegation)}</dd>` : ""}
             <dt>Trituration</dt><dd>${fmtDate(b.productionDate, false)}</dd>
+            <dt>Campagne</dt><dd>${campaignOf(b.productionDate)}</dd>
             <dt>Producteur</dt><dd>${await who(b.producer)}</dd>
             <dt>Détenu par</dt><dd>${await who(b.currentHolder)}</dd>
             ${ancestry ? `<dt>Issu du</dt><dd>${ancestry}</dd>` : ""}

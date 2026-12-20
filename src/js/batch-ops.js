@@ -1,11 +1,18 @@
 // Blocs d'interface réutilisés par les tableaux de bord métier :
 // transferts en attente, lots détenus, transfert, découpage, incidents, mise en vente.
-import { ROLES, Role, Status, nextRole, statusBadge, shortAddr, fmtDate, escapeHtml, sendTx, openDialog } from "./app.js";
+import { ROLES, Role, Status, nextRole, statusBadge, shortAddr, fmtDate, escapeHtml, sendTx, openDialog, governorateOf } from "./app.js";
 import { readBatch, readTransfer, readActor, listActors } from "./contract.js";
 
 export const emptyState = (text) => `<div class="empty"><span class="leaf" aria-hidden="true"></span>${text}</div>`;
 export const table = (head, rows) =>
   `<div class="table-wrap"><table><thead><tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+
+/** Cellule « Produit » : nom, puis variété et délégation (ou l'origine pour un ancien lot). */
+const productCell = (b) => {
+  const gov = governorateOf(b.delegation);
+  const sub = b.variety ? `${b.variety}, ${b.delegation}${gov ? ` (${gov})` : ""}` : b.origin;
+  return `<td>${escapeHtml(b.productName)}<small>${escapeHtml(sub)}${b.monastirIP ? "<br>IP Monastir" : ""}</small></td>`;
+};
 
 /** Cellule « Lot » : numéro, référence et éventuel lot d'origine. */
 const lotCell = (b) =>
@@ -65,7 +72,7 @@ export async function renderPending(ctx, el) {
       const sender = await readActor(am, t.sender);
       return `<tr>
         ${lotCell(b)}
-        <td>${escapeHtml(b.productName)}<small>${escapeHtml(b.origin)}</small></td>
+        ${productCell(b)}
         <td>${b.quantity} L</td>
         <td>${escapeHtml(sender.organization || sender.name)}<small title="${t.sender}">${ROLES[sender.role]}, ${shortAddr(t.sender)}</small></td>
         <td>${fmtDate(t.timestamp)}</td>
@@ -160,7 +167,7 @@ export async function renderHeld(ctx, el, { canTransfer = true, canSell = false 
 
     return `<tr>
       ${lotCell(b)}
-      <td>${escapeHtml(b.productName)}<small>${escapeHtml(b.origin)}</small></td>
+      ${productCell(b)}
       <td>${b.quantity} L</td>
       <td>${fmtDate(b.productionDate, false)}</td>
       <td>${statusBadge(b.status)}</td>
