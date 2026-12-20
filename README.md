@@ -20,7 +20,9 @@ Producteur → Transporteur → Distributeur → Détaillant → Consommateur
 ## Fonctionnalités
 
 - **Gestion des acteurs** : rôles (Admin, Producteur, Transporteur, Distributeur, Détaillant), activation et désactivation.
-- **Lots** : création avec produit, numéro de lot unique, origine, quantité et date de production.
+- **Lots** : création avec produit, numéro de lot unique, quantité et date de trituration.
+- **Fiche produit** : variété (Chemlali, Chétoui, Oueslati…), délégation des oliveraies et campagne oléicole, héritées par les lots issus d'une division.
+- **Indication de provenance « Huile d'olive de Monastir »** : accordée par le contrat uniquement à un lot Chemlali issu d'une délégation autorisée. La liste des délégations est tenue par l'administrateur.
 - **Transferts en deux temps** : le détenteur initie, puis le destinataire accepte ou rejette. La propriété ne change qu'après acceptation.
 - **Ordre de la chaîne imposé** par le contrat : Producteur → Transporteur → Distributeur → Détaillant.
 - **Division des lots** (mise en bouteille, reconditionnement) : un lot peut être réparti en lots enfants, qui héritent de son origine et de son historique.
@@ -192,7 +194,8 @@ Le QR code pointe vers l'adresse utilisée pour ouvrir le site. `localhost` ne f
 |---|---|
 | Seul un admin actif enregistre, active ou désactive des acteurs. Une adresse ne peut être enregistrée qu'une fois | `ActorManagement` |
 | Un acteur inactif ne peut effectuer aucune opération | les deux |
-| Seul un producteur actif crée un lot. Numéro de lot unique, quantité > 0 | `SupplyChain` |
+| Seul un producteur actif crée un lot. Numéro de lot unique, quantité > 0, variété obligatoire | `SupplyChain` |
+| L'indication de provenance « Huile d'olive de Monastir » exige la variété Chemlali et une délégation autorisée par l'admin | `SupplyChain` |
 | Ordre imposé : Producteur → Transporteur → Distributeur → Détaillant | `SupplyChain` |
 | Un seul transfert en attente par lot. Le détenteur change uniquement à l'acceptation | `SupplyChain` |
 | Un rejet conserve le détenteur et restaure le statut précédent | `SupplyChain` |
@@ -202,7 +205,11 @@ Le QR code pointe vers l'adresse utilisée pour ouvrir le site. `localhost` ne f
 **Statuts d'un lot** : `CREATED` → `IN_TRANSIT` → `RECEIVED` → … → `AVAILABLE_FOR_SALE`, ou `SPLIT` quand le lot est entièrement réparti
 
 **Événements** (tous indexés par `batchId`) : `BatchCreated`, `BatchTransferred`, `BatchReceived`,
-`BatchRejected`, `IncidentReported`, `BatchStatusUpdated`, `BatchSplit`.
+`BatchRejected`, `IncidentReported`, `BatchStatusUpdated`, `BatchSplit`, plus `MonastirIPDelegationUpdated`.
+
+**Données de référence** : les variétés et délégations du Sahel, la campagne oléicole (octobre à septembre)
+et l'indication de provenance de Monastir (enregistrée en 2010, variété Chemlali, délégations de Jemmal,
+Zéramdine, Beni Hassen, Moknine et Ouerdanine) proviennent de sources publiques sur la filière tunisienne.
 
 ## Parcours de démonstration
 
@@ -227,7 +234,7 @@ Le QR code pointe vers l'adresse utilisée pour ouvrir le site. `localhost` ne f
 ## Évolutions prévues
 
 - Déploiement sur un testnet public (Sepolia) avec un fournisseur RPC.
-- QR code par lot, qui renvoie vers la page de traçabilité.
+- Certificat qualité : analyses de laboratoire (acidité, peroxydes, K232, K270) et catégorie COI calculée par le contrat.
 - Documents et certificats (analyses, labels) stockés sur IPFS et référencés on-chain.
 - Contrôle d'accès multi-admin (OpenZeppelin `AccessControl`).
 - Indexation des événements (The Graph) pour des recherches rapides à grande échelle.
