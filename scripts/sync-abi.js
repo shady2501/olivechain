@@ -6,7 +6,7 @@ const path = require("path");
 const root = path.resolve(__dirname, "..");
 const buildDir = path.join(root, "build", "contracts");
 const outDir = path.join(root, "src", "abi");
-const contracts = ["ActorManagement", "SupplyChain"];
+const contracts = ["ActorManagement", "SupplyChain", "QualityControl"];
 
 fs.mkdirSync(outDir, { recursive: true });
 
