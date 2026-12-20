@@ -1,4 +1,4 @@
-// Enregistre les acteurs de démonstration (comptes Ganache 1 à 4) et les délégations
+// Enregistre les acteurs de démonstration (comptes Ganache 1 à 4, laboratoire : compte 6) et les délégations
 // de l'indication de provenance « Huile d'olive de Monastir ».
 // Usage : npx truffle exec scripts/seed.js --network development
 const ActorManagement = artifacts.require("ActorManagement");
@@ -8,7 +8,7 @@ const SupplyChain = artifacts.require("SupplyChain");
 // La liste reste modifiable par l'administrateur depuis son espace.
 const MONASTIR_IP_DELEGATIONS = ["Jemmal", "Zéramdine", "Beni Hassen", "Moknine", "Ouerdanine"];
 
-const Role = { PRODUCER: 2, TRANSPORTER: 3, DISTRIBUTOR: 4, RETAILER: 5 };
+const Role = { PRODUCER: 2, TRANSPORTER: 3, DISTRIBUTOR: 4, RETAILER: 5, LABORATORY: 6 };
 
 module.exports = async function (callback) {
   try {
@@ -21,6 +21,7 @@ module.exports = async function (callback) {
       [accounts[2], "Sami", "Sahel Transport Monastir", Role.TRANSPORTER],
       [accounts[3], "Leila", "Distribution Olive Mahdia", Role.DISTRIBUTOR],
       [accounts[4], "Karim", "Épicerie Fine de Sousse", Role.RETAILER],
+      [accounts[6], "Nadia", "Labo Qualité Sahel", Role.LABORATORY],
     ];
 
     for (const [addr, name, org, role] of demo) {
