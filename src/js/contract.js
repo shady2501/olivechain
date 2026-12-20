@@ -12,12 +12,17 @@ async function loadArtifact(name) {
 
 /**
  * @param provider  window.ethereum (écriture) ou URL RPC (lecture seule)
- * @returns {{ web3, actorManagement, supplyChain, networkId }}
+ * @returns {{ web3, actorManagement, supplyChain, qualityControl, networkId }}
+ *          qualityControl vaut null si le contrat qualité n'est pas déployé.
  */
 export async function loadContracts(provider) {
   const web3 = new Web3(provider);
   const networkId = String(await web3.eth.net.getId());
-  const [amArt, scArt] = await Promise.all([loadArtifact("ActorManagement"), loadArtifact("SupplyChain")]);
+  const [amArt, scArt, qcArt] = await Promise.all([
+    loadArtifact("ActorManagement"),
+    loadArtifact("SupplyChain"),
+    loadArtifact("QualityControl").catch(() => null),
+  ]);
 
   const amNet = amArt.networks[networkId];
   const scNet = scArt.networks[networkId];
@@ -34,6 +39,9 @@ export async function loadContracts(provider) {
     networkId,
     actorManagement: new web3.eth.Contract(amArt.abi, amNet.address),
     supplyChain: new web3.eth.Contract(scArt.abi, scNet.address),
+    qualityControl: qcArt?.networks[networkId]
+      ? new web3.eth.Contract(qcArt.abi, qcArt.networks[networkId].address)
+      : null,
   };
 }
 

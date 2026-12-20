@@ -12,6 +12,7 @@ const MODULES = {
   [Role.TRANSPORTER]: "./transporter.js",
   [Role.DISTRIBUTOR]: "./distributor.js",
   [Role.RETAILER]: "./retailer.js",
+  [Role.LABORATORY]: "./laboratory.js",
 };
 
 // Titre et sous-titre de la page selon le rôle
@@ -21,6 +22,7 @@ const HEADINGS = {
   [Role.TRANSPORTER]: ["Livraisons", "Confirmez les prises en charge et remettez les lots au distributeur."],
   [Role.DISTRIBUTOR]: ["Réceptions", "Réceptionnez les lots et expédiez-les aux détaillants."],
   [Role.RETAILER]: ["Arrivages", "Réceptionnez les lots et mettez-les en vente."],
+  [Role.LABORATORY]: ["Analyses", "Certifiez la qualité des lots à partir de vos rapports d'analyse."],
 };
 
 // Aide « Comment faire ? » : les étapes clés de chaque rôle
@@ -52,6 +54,11 @@ const HELP = {
     "Acceptez le lot à la réception, après l'avoir vérifié.",
     "Cliquez sur <strong>Mettre en vente</strong> quand les bouteilles sont en rayon.",
     "Vos clients vérifient le parcours en scannant le QR code de l'étiquette.",
+  ],
+  [Role.LABORATORY]: [
+    "Saisissez le <strong>numéro du lot</strong> inscrit sur l'échantillon : son identité s'affiche pour vérification.",
+    "Reportez les résultats du rapport : acidité, peroxydes, K232, K270, ΔK et les médianes du panel de dégustation.",
+    "Contrôlez la <strong>catégorie calculée</strong>, puis cliquez sur <strong>Enregistrer l'analyse</strong>. Elle devient publique sur la fiche du lot.",
   ],
 };
 

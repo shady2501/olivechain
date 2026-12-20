@@ -1,8 +1,8 @@
 // Utilitaires partagés : libellés, formatage, notifications, erreurs.
 
-export const ROLES = ["Aucun", "Administrateur", "Producteur", "Transporteur", "Distributeur", "Détaillant"];
-export const ROLE_KEYS = ["none", "admin", "producer", "transporter", "distributor", "retailer"];
-export const Role = { NONE: 0, ADMIN: 1, PRODUCER: 2, TRANSPORTER: 3, DISTRIBUTOR: 4, RETAILER: 5 };
+export const ROLES = ["Aucun", "Administrateur", "Producteur", "Transporteur", "Distributeur", "Détaillant", "Laboratoire"];
+export const ROLE_KEYS = ["none", "admin", "producer", "transporter", "distributor", "retailer", "laboratory"];
+export const Role = { NONE: 0, ADMIN: 1, PRODUCER: 2, TRANSPORTER: 3, DISTRIBUTOR: 4, RETAILER: 5, LABORATORY: 6 };
 
 export const STATUSES = ["Créé", "En transit", "Reçu", "En vente", "Réparti"];
 export const STATUS_KEYS = ["created", "transit", "received", "sale", "split"];
@@ -150,6 +150,8 @@ const REASONS_FR = {
   "Receiver role not allowed at this step": "ce destinataire n'a pas le rôle attendu à cette étape de la filière.",
   "Split exceeds batch quantity": "la quantité répartie dépasse celle du lot.",
   "A transfer is already pending": "un envoi est déjà en attente pour ce lot.",
+  "Only an active laboratory": "seul un laboratoire actif peut enregistrer une analyse.",
+  "Batch does not exist": "ce numéro de lot n'existe pas.",
 };
 
 /** Extrait un message lisible d'une erreur Web3/MetaMask (dont le message `require`). */
