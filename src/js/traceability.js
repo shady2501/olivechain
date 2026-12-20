@@ -3,6 +3,7 @@ import { ROLES, STATUSES, Status, statusBadge, fmtDate, shortAddr, escapeHtml, e
 import { hasMetaMask } from "./wallet.js";
 import { loadContracts, readBatch, readActor, READ_ONLY_RPC } from "./contract.js";
 import { qrSvg, lotUrl, showLabel } from "./qr.js";
+import { latestAnalysis, readLimits, qualityBlock, gradeBadge, Grade } from "./quality.js";
 
 const $ = (id) => document.getElementById(id);
 const EVENTS = [
@@ -51,6 +52,12 @@ async function describe(ev) {
         title: `Division : ${v.quantity} L deviennent le ${lotLink(v.childId)}`,
         body: `${escapeHtml(v.childBatchNumber)}, par ${await who(v.holder)}`,
       };
+    case "QualityAnalyzed":
+      return {
+        cls: "tl-quality",
+        title: `Analyse de laboratoire : ${gradeBadge(v.grade)}`,
+        body: `rapport ${escapeHtml(v.reportRef)}, par ${await who(v.laboratory)}`,
+      };
     case "BatchStatusUpdated": {
       const s = Number(v.status);
       if (s === Status.AVAILABLE_FOR_SALE) return { cls: "tl-sale", title: "Mis en vente", body: "" };
@@ -65,11 +72,11 @@ async function describe(ev) {
 const byChainOrder = (a, c) => Number(a.blockNumber) - Number(c.blockNumber) || Number(a.logIndex) - Number(c.logIndex);
 
 async function eventsOf(batchId) {
-  const lists = await Promise.all(
-    EVENTS.map((name) =>
-      contracts.supplyChain.getPastEvents(name, { filter: { batchId }, fromBlock: 0, toBlock: "latest" })
-    )
-  );
+  const range = { filter: { batchId }, fromBlock: 0, toBlock: "latest" };
+  const lists = await Promise.all([
+    ...EVENTS.map((name) => contracts.supplyChain.getPastEvents(name, range)),
+    contracts.qualityControl ? contracts.qualityControl.getPastEvents("QualityAnalyzed", range) : [],
+  ]);
   return lists.flat().sort(byChainOrder);
 }
 
@@ -108,6 +115,9 @@ async function search(id) {
       contracts.supplyChain.methods.getChildren(id).call(),
     ]);
     const children = childIds.map(Number);
+    const qc = contracts.qualityControl;
+    const [quality, limits] = qc ? await Promise.all([latestAnalysis(qc, lineage), readLimits(qc, Grade.EXTRA_VIRGIN)]) : [null, null];
+    b.grade = quality ? quality.analysis.grade : Grade.UNCLASSIFIED;
 
     const showStatus = $("show-status").checked;
     const items = [];
@@ -152,6 +162,7 @@ async function search(id) {
             <dt>Remises confirmées</dt><dd>${handovers}</dd>
             <dt>Incidents</dt><dd>${incidents ? `<span class="badge off">${incidents} signalé${incidents > 1 ? "s" : ""}</span>` : "Aucun"}</dd>
           </dl>
+          ${qc ? qualityBlock(quality, limits, b.id, quality ? await who(quality.analysis.laboratory) : "") : ""}
           <div class="share">
             <div class="qr-mini" aria-hidden="true">${qrSvg(lotUrl(b.id))}</div>
             <div>
@@ -170,7 +181,7 @@ async function search(id) {
     out.querySelector("[data-label]").addEventListener("click", () => showLabel(b));
   } catch (e) {
     const msg = errMsg(e);
-    out.innerHTML = /does not exist/.test(msg)
+    out.innerHTML = /does not exist|n'existe pas/.test(msg)
       ? `<section class="card"><h2>Aucun lot #${escapeHtml(id)}</h2><p class="hint">Vérifiez le numéro imprimé sur l'étiquette, puis réessayez.</p></section>`
       : `<section class="card error"><h2>Lecture impossible</h2><p>${escapeHtml(msg)}</p></section>`;
   }

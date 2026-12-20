@@ -2,6 +2,8 @@
 /* global qrcode */
 import { escapeHtml, fmtDate, openDialog, toast, IP_MONASTIR } from "./app.js";
 import { registerBatchAction } from "./batch-ops.js";
+import { readBatch } from "./contract.js";
+import { latestAnalysis, GRADES } from "./quality.js";
 
 /** URL publique du parcours d'un lot (même hôte que la page courante). */
 export function lotUrl(id) {
@@ -26,6 +28,7 @@ function labelHtml(batch) {
         <p class="qr-product">${escapeHtml(batch.productName)}</p>
         <p class="qr-origin">${escapeHtml(batch.origin)}</p>
         ${batch.variety ? `<p class="qr-meta">${escapeHtml(batch.variety)}${batch.delegation ? `, oliveraies de ${escapeHtml(batch.delegation)}` : ""}</p>` : ""}
+        ${batch.grade ? `<p class="qr-grade">${GRADES[batch.grade]}, certifiée par analyse de laboratoire</p>` : ""}
         ${batch.monastirIP ? `<p class="qr-ip">Indication de provenance <span class="nowrap">«&nbsp;${IP_MONASTIR}&nbsp;»</span></p>` : ""}
         <p class="qr-meta">Lot ${escapeHtml(batch.batchNumber)}${batch.productionDate ? `, trituration du ${fmtDate(batch.productionDate, false)}` : ""}</p>
         <p class="qr-cta">Scannez pour vérifier l'origine et le parcours de cette huile.</p>
@@ -98,5 +101,20 @@ export async function showLabel(batch) {
 
 /** Ajoute « Étiquette QR » au menu « Plus » des lots dans l'espace acteur. */
 export function enableQrActions() {
-  registerBatchAction({ key: "qr", label: "Étiquette QR", handler: (_ctx, batch) => showLabel(batch) });
+  registerBatchAction({
+    key: "qr",
+    label: "Étiquette QR",
+    handler: async (ctx, batch) => showLabel({ ...batch, grade: await gradeOf(ctx, batch) }),
+  });
+}
+
+/** Catégorie qualité d'un lot : sa dernière analyse, ou celle de son lot d'origine. */
+async function gradeOf(ctx, batch) {
+  if (!ctx.qualityControl) return 0;
+  const lineage = [batch];
+  while (lineage[lineage.length - 1].parentId) {
+    lineage.push(await readBatch(ctx.supplyChain, lineage[lineage.length - 1].parentId));
+  }
+  const found = await latestAnalysis(ctx.qualityControl, lineage);
+  return found ? found.analysis.grade : 0;
 }

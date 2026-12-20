@@ -28,6 +28,7 @@
       <a href="#roles">Votre rôle dans la filière</a>
       <a href="#metamask">Configurer MetaMask</a>
       <a href="#statuts">Comprendre les statuts</a>
+      <a href="#qualite">Comprendre la qualité</a>
       <a href="#faq">Questions fréquentes</a>
     </aside>
 
@@ -102,10 +103,19 @@
             </ol>
           </details>
           <details class="role-guide">
+            <summary><span class="badge role-laboratory">Laboratoire</span> Analyses de qualité</summary>
+            <ol class="steps">
+              <li>Saisissez le numéro du lot de l'échantillon : son identité s'affiche pour vérifier qu'il s'agit du bon lot.</li>
+              <li>Reportez les résultats du rapport : acidité libre, indice de peroxyde, K232, K270, ΔK, médianes du défaut et du fruité.</li>
+              <li>Le contrat calcule la catégorie (vierge extra, vierge ou lampante). Contrôlez-la, puis enregistrez : l'analyse devient publique.</li>
+            </ol>
+          </details>
+          <details class="role-guide">
             <summary><span class="badge role-admin">Administrateur</span> Plateforme</summary>
             <ol class="steps">
               <li>Dans <em>Nouveau participant</em>, collez l'adresse MetaMask de l'acteur, son nom, son organisation et son rôle.</li>
               <li>Désactivez un participant pour suspendre toutes ses opérations. Vous pourrez le réactiver plus tard.</li>
+              <li>Tenez à jour la liste des délégations de l'indication de provenance « Huile d'olive de Monastir ».</li>
             </ol>
           </details>
         </div>
@@ -147,6 +157,7 @@
                 <tr><td><span class="badge role-transporter">Transporteur</span></td><td>Sahel Transport Monastir</td><td><code>0x6370fd033278c143179d81c5526140625662b8daa446c22ee2d73db3707e620c</code></td></tr>
                 <tr><td><span class="badge role-distributor">Distributeur</span></td><td>Distribution Olive Mahdia</td><td><code>0x646f1ce2fdad0e6deeeb5c7e8e5543bdde65e86029e2fd9fc169899c440a7913</code></td></tr>
                 <tr><td><span class="badge role-retailer">Détaillant</span></td><td>Épicerie Fine de Sousse</td><td><code>0xadd53f9a7e588d003326d1cbf9e4a43c061aadd9bc938c843a79e7b4fd2ad743</code></td></tr>
+                <tr><td><span class="badge role-laboratory">Laboratoire</span></td><td>Labo Qualité Sahel</td><td><code>0xe485d098507f54e7733a205420dfddbe58db035fa577fc294ebd14db90767a52</code></td></tr>
               </tbody>
             </table>
           </div>
@@ -156,6 +167,16 @@
       <section id="statuts">
         <h2>Comprendre les statuts</h2>
         <dl class="status-list" id="status-list"></dl>
+      </section>
+
+      <section id="qualite">
+        <h2>Comprendre la qualité</h2>
+        <p>Un laboratoire analyse un échantillon du lot. Le contrat compare les résultats aux limites du Conseil oléicole international et attribue une catégorie. Un lot issu d'une division reprend l'analyse de son lot d'origine, tant qu'il n'a pas la sienne.</p>
+        <dl class="status-list" id="grade-list"></dl>
+        <details class="manual">
+          <summary>Limites de la catégorie vierge extra</summary>
+          <p>Acidité libre ≤ 0,80 %, indice de peroxyde ≤ 20 meq O₂/kg, K232 ≤ 2,50, K270 ≤ 0,22, ΔK ≤ 0,01, médiane du défaut nulle et médiane du fruité supérieure à 0. Ces limites sont réglables par l'administrateur pour suivre les révisions de la norme.</p>
+        </details>
       </section>
 
       <section id="faq">
@@ -203,9 +224,13 @@
   <script type="module">
     import { STATUSES, STATUS_HELP, statusBadge, toast, errMsg, escapeHtml } from "./js/app.js";
     import { hasMetaMask, switchToOliveChain } from "./js/wallet.js";
+    import { GRADES, GRADE_HELP, gradeBadge } from "./js/quality.js";
 
     document.getElementById("status-list").innerHTML = STATUSES.map(
       (_, i) => `<dt>${statusBadge(i)}</dt><dd>${STATUS_HELP[i]}</dd>`
+    ).join("");
+    document.getElementById("grade-list").innerHTML = GRADES.map(
+      (_, i) => `<dt>${gradeBadge(i)}</dt><dd>${GRADE_HELP[i]}</dd>`
     ).join("");
 
     const btn = document.getElementById("add-network");
