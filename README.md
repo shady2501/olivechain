@@ -228,13 +228,16 @@ Zéramdine, Beni Hassen, Moknine et Ouerdanine) proviennent de sources publiques
 
 ## Parcours de démonstration
 
-1. **Admin** : enregistrer les acteurs (ou `npm run seed`).
-2. **Producteur** : créer le lot `OLIVE-001` (origine « Sousse, Sahel, Tunisia »), puis le transférer au transporteur.
-3. **Transporteur** : accepter le lot, puis le transférer au distributeur.
-4. **Distributeur** : accepter, puis transférer au détaillant.
-5. **Détaillant** : accepter, puis mettre en vente.
-6. **Consommateur** : sur `traceability.html`, rechercher l'ID et consulter le parcours complet.
-7. **Sécurité** : un compte sans rôle, ou un transfert hors de l'ordre de la chaîne, est refusé par le contrat.
+1. **Admin** : enregistrer les acteurs et les délégations de l'indication de provenance (ou `npm run seed`).
+2. **Producteur** : créer le lot `MON-2026-031`, variété Chemlali, délégation Jemmal, avec l'indication de provenance de Monastir, puis le transférer au transporteur.
+3. **Laboratoire** : enregistrer l'analyse du lot ; la catégorie est calculée par le contrat.
+4. **Transporteur** : accepter le lot, puis le transférer au distributeur.
+5. **Distributeur** : accepter, éventuellement diviser le lot, puis transférer au détaillant.
+6. **Détaillant** : accepter, puis mettre en vente.
+7. **Consommateur** : scanner l'étiquette QR ou rechercher le numéro sur `traceability.html` pour voir la fiche, la qualité et le parcours complet.
+8. **Sécurité** : un compte sans rôle, un transfert hors de l'ordre de la chaîne ou une indication de provenance non justifiée est refusé par le contrat.
+
+`npm run demo` prépare directement trois lots (Sousse, Monastir, Mahdia) avec leurs parcours et leurs analyses.
 
 ## Étendre le projet
 
