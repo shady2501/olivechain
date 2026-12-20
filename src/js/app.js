@@ -40,6 +40,39 @@ export const statusBadge = (s) =>
   `<span class="badge status-${STATUS_KEYS[Number(s)]}" title="${STATUS_HELP[Number(s)]}">${STATUSES[Number(s)]}</span>`;
 
 // ---------------------------------------------------------------------------
+// Référentiels de la filière oléicole tunisienne
+// ---------------------------------------------------------------------------
+
+/** Principales variétés d'olivier cultivées en Tunisie (la Chemlali représente environ 80 % des plantations). */
+export const VARIETIES = ["Chemlali", "Chétoui", "Oueslati", "Zalmati", "Zarrazi", "Gerboui", "Koroneiki", "Arbequina"];
+
+/** Délégations oléicoles du Sahel, par gouvernorat. */
+export const SAHEL_DELEGATIONS = {
+  Sousse: ["Msaken", "Kalâa Kebira", "Kalâa Seghira", "Sidi Bou Ali", "Enfidha", "Bouficha", "Kondar", "Sidi El Hani", "Akouda", "Hammam Sousse"],
+  Monastir: ["Jemmal", "Zéramdine", "Beni Hassen", "Moknine", "Ouerdanine", "Ksar Hellal", "Bembla", "Sahline", "Téboulba", "Sayada"],
+  Mahdia: ["El Jem", "Ksour Essef", "Chebba", "Souassi", "Chorbane", "Sidi Alouane", "Bou Merdes", "Melloulèche", "Hebira", "Mahdia"],
+};
+
+/** Gouvernorat d'une délégation du Sahel (ou chaîne vide). */
+export const governorateOf = (delegation) =>
+  Object.keys(SAHEL_DELEGATIONS).find((g) => SAHEL_DELEGATIONS[g].includes(delegation)) || "";
+
+/**
+ * Campagne oléicole d'une date de trituration : elle va d'octobre à septembre.
+ * Ex. 12/11/2026 -> « 2026/2027 », 15/02/2027 -> « 2026/2027 ».
+ */
+export function campaignOf(ts) {
+  if (!ts) return "";
+  const d = new Date(ts * 1000);
+  const start = d.getUTCMonth() >= 9 ? d.getUTCFullYear() : d.getUTCFullYear() - 1;
+  return `${start}/${start + 1}`;
+}
+
+export const IP_MONASTIR = "Huile d'olive de Monastir";
+export const ipBadge = () =>
+  `<span class="badge ip" title="Indication de provenance enregistrée en 2010 : variété Chemlali, délégations autorisées du gouvernorat de Monastir">IP ${IP_MONASTIR}</span>`;
+
+// ---------------------------------------------------------------------------
 // Boîte de dialogue (remplace prompt/alert)
 // ---------------------------------------------------------------------------
 
@@ -105,6 +138,20 @@ export function toast(message, type = "info", timeout = 6000) {
   return el;
 }
 
+/** Traduction des messages `require` des contrats. */
+const REASONS_FR = {
+  "Batch number already used": "ce numéro de lot est déjà utilisé.",
+  "Variety required": "indiquez la variété d'olive.",
+  "Monastir IP requires Chemlali variety": "l'indication de provenance de Monastir est réservée à la variété Chemlali.",
+  "Delegation not eligible for Monastir IP": "cette délégation n'ouvre pas droit à l'indication de provenance de Monastir.",
+  "Delegation required": "indiquez une délégation.",
+  "Only an active admin": "seul un administrateur actif peut faire cette opération.",
+  "Only an active producer can create batches": "seul un producteur actif peut créer un lot.",
+  "Receiver role not allowed at this step": "ce destinataire n'a pas le rôle attendu à cette étape de la filière.",
+  "Split exceeds batch quantity": "la quantité répartie dépasse celle du lot.",
+  "A transfer is already pending": "un envoi est déjà en attente pour ce lot.",
+};
+
 /** Extrait un message lisible d'une erreur Web3/MetaMask (dont le message `require`). */
 export function errMsg(e) {
   if (!e) return "Erreur inconnue";
@@ -120,7 +167,10 @@ export function errMsg(e) {
     all.match(/reverted with reason string '([^']+)'/) ||
     all.match(/"reason":"([^"]+)"/) ||
     all.match(/revert ([A-Z][^"\\]+?)(?:"|\\|$)/);
-  if (m) return `Le contrat a refusé l'opération : ${m[1].trim()}`;
+  if (m) {
+    const reason = m[1].trim();
+    return `Le contrat a refusé l'opération : ${REASONS_FR[reason] || reason}`;
+  }
   if (/reverted by the EVM|out of gas/i.test(all)) return "La transaction a échoué sur la blockchain. Rien n'a été modifié.";
   return e.message || String(e);
 }

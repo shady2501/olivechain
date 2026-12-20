@@ -43,9 +43,12 @@ export async function readActor(actorManagement, address) {
   return { address, name: a.name, organization: a.organization, role: Number(a.role), active: a.active };
 }
 
-/** Lit un lot et normalise les types. */
+/** Lit un lot, avec sa fiche produit, et normalise les types. */
 export async function readBatch(supplyChain, id) {
-  const b = await supplyChain.methods.getBatch(id).call();
+  const [b, d] = await Promise.all([
+    supplyChain.methods.getBatch(id).call(),
+    supplyChain.methods.getProductDetails(id).call(),
+  ]);
   return {
     id: Number(b.id),
     productName: b.productName,
@@ -57,6 +60,9 @@ export async function readBatch(supplyChain, id) {
     currentHolder: b.currentHolder,
     status: Number(b.status),
     parentId: Number(b.parentId),
+    variety: d.variety,
+    delegation: d.delegation,
+    monastirIP: Boolean(d.monastirIP),
   };
 }
 
