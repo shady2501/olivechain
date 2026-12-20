@@ -1,6 +1,12 @@
-// Enregistre les acteurs de démonstration (comptes Ganache 1 à 4).
+// Enregistre les acteurs de démonstration (comptes Ganache 1 à 4) et les délégations
+// de l'indication de provenance « Huile d'olive de Monastir ».
 // Usage : npx truffle exec scripts/seed.js --network development
 const ActorManagement = artifacts.require("ActorManagement");
+const SupplyChain = artifacts.require("SupplyChain");
+
+// Délégations citées par la fiche de l'indication de provenance (IP enregistrée en 2010).
+// La liste reste modifiable par l'administrateur depuis son espace.
+const MONASTIR_IP_DELEGATIONS = ["Jemmal", "Zéramdine", "Beni Hassen", "Moknine", "Ouerdanine"];
 
 const Role = { PRODUCER: 2, TRANSPORTER: 3, DISTRIBUTOR: 4, RETAILER: 5 };
 
@@ -25,6 +31,13 @@ module.exports = async function (callback) {
       }
       await am.registerActor(addr, name, org, role, { from: admin });
       console.log(`enregistré : ${name} (${addr})`);
+    }
+
+    const sc = await SupplyChain.deployed();
+    for (const d of MONASTIR_IP_DELEGATIONS) {
+      if (await sc.monastirIPDelegation(web3.utils.keccak256(d))) continue;
+      await sc.setMonastirIPDelegation(d, true, { from: admin });
+      console.log(`délégation IP Monastir autorisée : ${d}`);
     }
     callback();
   } catch (err) {
