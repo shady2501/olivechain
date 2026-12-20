@@ -19,13 +19,14 @@ Producteur → Transporteur → Distributeur → Détaillant → Consommateur
 
 ## Fonctionnalités
 
-- **Gestion des acteurs** : rôles (Admin, Producteur, Transporteur, Distributeur, Détaillant), activation et désactivation.
+- **Gestion des acteurs** : rôles (Admin, Producteur, Transporteur, Distributeur, Détaillant, Laboratoire), activation et désactivation.
 - **Lots** : création avec produit, numéro de lot unique, quantité et date de trituration.
 - **Fiche produit** : variété (Chemlali, Chétoui, Oueslati…), délégation des oliveraies et campagne oléicole, héritées par les lots issus d'une division.
 - **Indication de provenance « Huile d'olive de Monastir »** : accordée par le contrat uniquement à un lot Chemlali issu d'une délégation autorisée. La liste des délégations est tenue par l'administrateur.
 - **Transferts en deux temps** : le détenteur initie, puis le destinataire accepte ou rejette. La propriété ne change qu'après acceptation.
 - **Ordre de la chaîne imposé** par le contrat : Producteur → Transporteur → Distributeur → Détaillant.
 - **Division des lots** (mise en bouteille, reconditionnement) : un lot peut être réparti en lots enfants, qui héritent de son origine et de son historique.
+- **Certificat qualité** : un laboratoire enregistre l'analyse d'un lot (acidité, peroxydes, K232, K270, ΔK, panel de dégustation). Le contrat calcule la catégorie selon les critères du Conseil oléicole international : vierge extra, vierge ou lampante.
 - **Incidents** signalés par le détenteur ou par le destinataire d'un transfert en attente.
 - **Mise en vente** par le détaillant.
 - **Étiquettes QR** : chaque lot a une étiquette imprimable, dont le QR code ouvre son parcours public.
@@ -100,6 +101,7 @@ logique des lots.
 contracts/
   ActorManagement.sol     identités, rôles, statut actif/inactif
   SupplyChain.sol         lots, transferts, incidents, traçabilité
+  QualityControl.sol      analyses de laboratoire et catégorie COI calculée on-chain
   HelloBlockchain.sol     contrat minimal de vérification du pipeline de déploiement
 migrations/               scripts de déploiement Truffle (ordonnés)
 test/                     tests unitaires des contrats (Mocha/Chai + truffle-assertions)
@@ -120,7 +122,8 @@ src/
     contract.js           chargement des contrats et lecture typée (BigInt → Number)
     batch-ops.js          composants réutilisables : transferts, lots détenus, incidents
     dashboard.js          routage selon le rôle lu dans le contrat
-    admin.js · producer.js · transporter.js · distributor.js · retailer.js
+    admin.js · producer.js · transporter.js · distributor.js · retailer.js · laboratory.js
+    quality.js            catégories, mesures et affichage des analyses
     traceability.js       frise reconstruite à partir des événements
 docs/captures/            captures d'écran utilisées dans ce README
 truffle-config.js         réseaux et compilateur (solc 0.8.20, evmVersion paris)
@@ -174,6 +177,7 @@ npm run serve         # http://localhost:8080
 | 3 | Distributeur — Distribution Olive Mahdia |
 | 4 | Détaillant — Épicerie Fine de Sousse |
 | 5 | Compte sans rôle (tests de sécurité) |
+| 6 | Laboratoire — Labo Qualité Sahel |
 
 ⚠️ Ces clés de développement sont publiques. Ne les utilisez jamais avec de vrais fonds.
 
@@ -195,6 +199,8 @@ Le QR code pointe vers l'adresse utilisée pour ouvrir le site. `localhost` ne f
 | Seul un admin actif enregistre, active ou désactive des acteurs. Une adresse ne peut être enregistrée qu'une fois | `ActorManagement` |
 | Un acteur inactif ne peut effectuer aucune opération | les deux |
 | Seul un producteur actif crée un lot. Numéro de lot unique, quantité > 0, variété obligatoire | `SupplyChain` |
+| Seul un laboratoire actif enregistre une analyse, sur un lot existant. La catégorie est calculée par le contrat ; un lot issu d'une division reprend l'analyse de son lot d'origine | `QualityControl` |
+| Limites des catégories réglables par l'admin (défaut vierge extra : acidité ≤ 0,80 %, peroxydes ≤ 20, K232 ≤ 2,50, K270 ≤ 0,22, ΔK ≤ 0,01, défaut nul, fruité > 0) | `QualityControl` |
 | L'indication de provenance « Huile d'olive de Monastir » exige la variété Chemlali et une délégation autorisée par l'admin | `SupplyChain` |
 | Ordre imposé : Producteur → Transporteur → Distributeur → Détaillant | `SupplyChain` |
 | Un seul transfert en attente par lot. Le détenteur change uniquement à l'acceptation | `SupplyChain` |
@@ -205,7 +211,7 @@ Le QR code pointe vers l'adresse utilisée pour ouvrir le site. `localhost` ne f
 **Statuts d'un lot** : `CREATED` → `IN_TRANSIT` → `RECEIVED` → … → `AVAILABLE_FOR_SALE`, ou `SPLIT` quand le lot est entièrement réparti
 
 **Événements** (tous indexés par `batchId`) : `BatchCreated`, `BatchTransferred`, `BatchReceived`,
-`BatchRejected`, `IncidentReported`, `BatchStatusUpdated`, `BatchSplit`, plus `MonastirIPDelegationUpdated`.
+`BatchRejected`, `IncidentReported`, `BatchStatusUpdated`, `BatchSplit`, plus `MonastirIPDelegationUpdated`, et `QualityAnalyzed`, `LimitsUpdated` pour `QualityControl`.
 
 **Données de référence** : les variétés et délégations du Sahel, la campagne oléicole (octobre à septembre)
 et l'indication de provenance de Monastir (enregistrée en 2010, variété Chemlali, délégations de Jemmal,
@@ -234,8 +240,8 @@ Zéramdine, Beni Hassen, Moknine et Ouerdanine) proviennent de sources publiques
 ## Évolutions prévues
 
 - Déploiement sur un testnet public (Sepolia) avec un fournisseur RPC.
-- Certificat qualité : analyses de laboratoire (acidité, peroxydes, K232, K270) et catégorie COI calculée par le contrat.
-- Documents et certificats (analyses, labels) stockés sur IPFS et référencés on-chain.
+- Écran d'administration des limites qualité (la fonction `setLimits` existe déjà dans le contrat).
+- Rapports d'analyse et certificats stockés sur IPFS et référencés on-chain.
 - Contrôle d'accès multi-admin (OpenZeppelin `AccessControl`).
 - Indexation des événements (The Graph) pour des recherches rapides à grande échelle.
 - Migration de l'outillage vers Hardhat ou Foundry.
