@@ -44,6 +44,14 @@ contract SupplyChain {
         uint256 timestamp;
     }
 
+    /// @notice Fiche produit d'un lot. `monastirIP` indique que le lot porte l'indication
+    ///         de provenance « Huile d'olive de Monastir » (variété Chemlali, délégation autorisée).
+    struct ProductDetails {
+        string variety;
+        string delegation;
+        bool monastirIP;
+    }
+
     struct Incident {
         uint256 batchId;
         address reporter;
@@ -62,6 +70,15 @@ contract SupplyChain {
     mapping(uint256 => uint256[]) private children;
 
     uint256 public constant MAX_SPLIT = 20;
+
+    mapping(uint256 => ProductDetails) private productDetails;
+
+    // Délégations où l'indication de provenance « Huile d'olive de Monastir » peut être revendiquée.
+    // La liste est tenue par l'administrateur, pour suivre le cahier des charges officiel.
+    bytes32 private constant CHEMLALI = keccak256("Chemlali");
+    mapping(bytes32 => bool) public monastirIPDelegation;
+    mapping(bytes32 => bool) private ipDelegationKnown;
+    string[] private ipDelegations;
 
     // Lots auxquels une adresse a participé (création ou réception)
     mapping(address => uint256[]) private batchesOf;
@@ -94,6 +111,8 @@ contract SupplyChain {
         uint256 timestamp
     );
 
+    event MonastirIPDelegationUpdated(string delegation, bool allowed, uint256 timestamp);
+
     modifier batchExists(uint256 batchId) {
         require(batchId > 0 && batchId < nextBatchId, "Batch does not exist");
         _;
@@ -118,7 +137,8 @@ contract SupplyChain {
         string calldata batchNumber,
         string calldata origin,
         uint256 quantity,
-        uint256 productionDate
+        uint256 productionDate,
+        ProductDetails calldata details
     ) external returns (uint256) {
         require(
             actorManagement.isActiveRole(msg.sender, ActorManagement.Role.PRODUCER),
@@ -127,6 +147,11 @@ contract SupplyChain {
         require(bytes(productName).length > 0, "Product name required");
         require(bytes(batchNumber).length > 0, "Batch number required");
         require(quantity > 0, "Quantity must be positive");
+        require(bytes(details.variety).length > 0, "Variety required");
+        if (details.monastirIP) {
+            require(keccak256(bytes(details.variety)) == CHEMLALI, "Monastir IP requires Chemlali variety");
+            require(monastirIPDelegation[keccak256(bytes(details.delegation))], "Delegation not eligible for Monastir IP");
+        }
 
         bytes32 numberKey = keccak256(bytes(batchNumber));
         require(!batchNumberUsed[numberKey], "Batch number already used");
@@ -145,6 +170,7 @@ contract SupplyChain {
             status: BatchStatus.CREATED,
             parentId: 0
         });
+        productDetails[id] = ProductDetails(details.variety, details.delegation, details.monastirIP);
         _track(msg.sender, id);
 
         emit BatchCreated(id, msg.sender, productName, batchNumber, block.timestamp);
@@ -198,6 +224,7 @@ contract SupplyChain {
                 status: parent.status,
                 parentId: batchId
             });
+            productDetails[id] = productDetails[batchId];
             children[batchId].push(id);
             _track(msg.sender, id);
             childIds[i] = id;
@@ -209,6 +236,22 @@ contract SupplyChain {
             parent.status = BatchStatus.SPLIT;
             emit BatchStatusUpdated(batchId, BatchStatus.SPLIT, block.timestamp);
         }
+    }
+
+    /// @notice Autorise ou retire une délégation pour l'indication de provenance « Huile d'olive de Monastir ».
+    function setMonastirIPDelegation(string calldata delegation, bool allowed) external {
+        require(
+            actorManagement.isActiveRole(msg.sender, ActorManagement.Role.ADMIN),
+            "Only an active admin"
+        );
+        require(bytes(delegation).length > 0, "Delegation required");
+        bytes32 key = keccak256(bytes(delegation));
+        if (!ipDelegationKnown[key]) {
+            ipDelegationKnown[key] = true;
+            ipDelegations.push(delegation);
+        }
+        monastirIPDelegation[key] = allowed;
+        emit MonastirIPDelegationUpdated(delegation, allowed, block.timestamp);
     }
 
     function markAvailableForSale(uint256 batchId) external batchExists(batchId) {
@@ -316,6 +359,23 @@ contract SupplyChain {
 
     function getIncidents(uint256 batchId) external view batchExists(batchId) returns (Incident[] memory) {
         return incidents[batchId];
+    }
+
+    function getProductDetails(uint256 batchId) external view batchExists(batchId) returns (ProductDetails memory) {
+        return productDetails[batchId];
+    }
+
+    /// @notice Délégations actuellement autorisées pour l'indication de provenance de Monastir.
+    function getMonastirIPDelegations() external view returns (string[] memory list) {
+        uint256 count;
+        for (uint256 i = 0; i < ipDelegations.length; i++) {
+            if (monastirIPDelegation[keccak256(bytes(ipDelegations[i]))]) count++;
+        }
+        list = new string[](count);
+        uint256 k;
+        for (uint256 i = 0; i < ipDelegations.length; i++) {
+            if (monastirIPDelegation[keccak256(bytes(ipDelegations[i]))]) list[k++] = ipDelegations[i];
+        }
     }
 
     function getChildren(uint256 batchId) external view batchExists(batchId) returns (uint256[] memory) {

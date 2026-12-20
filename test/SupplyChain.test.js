@@ -11,8 +11,12 @@ contract("SupplyChain", (accounts) => {
   const PROD_DATE = Math.floor(Date.UTC(2026, 10, 1) / 1000);
   let am, sc;
 
-  const createBatch = (number = "OLIVE-001", from = producer) =>
-    sc.createBatch("Olive Oil", number, "Sousse, Sahel, Tunisia", 500, PROD_DATE, { from });
+  // Fiche produit : [variété, délégation, indication de provenance « Huile d'olive de Monastir »]
+  const DETAILS = ["Chemlali", "Msaken", false];
+  const MONASTIR_IP = ["Chemlali", "Jemmal", true];
+
+  const createBatch = (number = "OLIVE-001", from = producer, details = DETAILS) =>
+    sc.createBatch("Olive Oil", number, "Sousse, Sahel, Tunisia", 500, PROD_DATE, details, { from });
 
   const status = async (id) => Number((await sc.getBatch(id)).status);
 
@@ -56,13 +60,13 @@ contract("SupplyChain", (accounts) => {
     it("refuse un numéro de lot déjà utilisé et une quantité nulle", async () => {
       await createBatch();
       await truffleAssert.reverts(
-        sc.createBatch("Olive Oil", "OLIVE-001", "Monastir, Sahel, Tunisia", 300, PROD_DATE, { from: producer2 }),
+        sc.createBatch("Olive Oil", "OLIVE-001", "Monastir, Sahel, Tunisia", 300, PROD_DATE, DETAILS, { from: producer2 }),
         "Batch number already used"
       );
-      await sc.createBatch("Olive Oil", "OLIVE-MON-01", "Monastir, Sahel, Tunisia", 300, PROD_DATE, { from: producer2 });
+      await sc.createBatch("Olive Oil", "OLIVE-MON-01", "Monastir, Sahel, Tunisia", 300, PROD_DATE, DETAILS, { from: producer2 });
       assert.equal((await sc.getBatch(2)).origin, "Monastir, Sahel, Tunisia");
       await truffleAssert.reverts(
-        sc.createBatch("Olive Oil", "OLIVE-002", "Mahdia, Sahel, Tunisia", 0, PROD_DATE, { from: producer }),
+        sc.createBatch("Olive Oil", "OLIVE-002", "Mahdia, Sahel, Tunisia", 0, PROD_DATE, DETAILS, { from: producer }),
         "Quantity must be positive"
       );
     });
@@ -298,6 +302,68 @@ contract("SupplyChain", (accounts) => {
         sc.splitBatch(1, Array(n).fill(1), Array.from({ length: n }, (_, i) => `X-${i}`), { from: producer }),
         "Too many child batches"
       );
+    });
+  });
+
+  describe("fiche produit et indication de provenance", () => {
+    beforeEach(async () => {
+      await sc.setMonastirIPDelegation("Jemmal", true, { from: admin });
+      await sc.setMonastirIPDelegation("Moknine", true, { from: admin });
+    });
+
+    it("enregistre la variété et la délégation du lot", async () => {
+      await createBatch();
+      const d = await sc.getProductDetails(1);
+      assert.equal(d.variety, "Chemlali");
+      assert.equal(d.delegation, "Msaken");
+      assert.equal(d.monastirIP, false);
+    });
+
+    it("exige une variété", async () => {
+      await truffleAssert.reverts(createBatch("X-1", producer, ["", "Msaken", false]), "Variety required");
+    });
+
+    it("accorde l'indication de provenance à un lot Chemlali d'une délégation autorisée", async () => {
+      await createBatch("MON-1", producer, MONASTIR_IP);
+      assert.equal((await sc.getProductDetails(1)).monastirIP, true);
+    });
+
+    it("refuse l'indication de provenance hors Chemlali ou hors délégation autorisée", async () => {
+      await truffleAssert.reverts(
+        createBatch("MON-2", producer, ["Chétoui", "Jemmal", true]),
+        "Monastir IP requires Chemlali variety"
+      );
+      await truffleAssert.reverts(
+        createBatch("MON-3", producer, ["Chemlali", "Msaken", true]),
+        "Delegation not eligible for Monastir IP"
+      );
+    });
+
+    it("seul l'administrateur gère la liste des délégations", async () => {
+      await truffleAssert.reverts(
+        sc.setMonastirIPDelegation("Msaken", true, { from: producer }),
+        "Only an active admin"
+      );
+      const tx = await sc.setMonastirIPDelegation("Moknine", false, { from: admin });
+      truffleAssert.eventEmitted(tx, "MonastirIPDelegationUpdated", (ev) => ev.delegation === "Moknine" && !ev.allowed);
+      assert.deepEqual(await sc.getMonastirIPDelegations(), ["Jemmal"]);
+      await sc.setMonastirIPDelegation("Moknine", true, { from: admin });
+      assert.deepEqual(await sc.getMonastirIPDelegations(), ["Jemmal", "Moknine"]);
+      await truffleAssert.reverts(
+        createBatch("MON-4", producer, ["Chemlali", "Moknine", true]).then(() =>
+          sc.setMonastirIPDelegation("", true, { from: admin })
+        ),
+        "Delegation required"
+      );
+    });
+
+    it("les lots enfants héritent de la fiche produit", async () => {
+      await createBatch("MON-5", producer, MONASTIR_IP);
+      await sc.splitBatch(1, [100], ["MON-5-B1"], { from: producer });
+      const d = await sc.getProductDetails(2);
+      assert.equal(d.variety, "Chemlali");
+      assert.equal(d.delegation, "Jemmal");
+      assert.equal(d.monastirIP, true);
     });
   });
 });
