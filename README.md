@@ -38,17 +38,26 @@ Producteur → Transporteur → Distributeur → Détaillant → Consommateur
 
 ### Vérification publique d'un lot
 
-Le consommateur saisit le numéro du lot ou scanne le QR code. La fiche et le parcours sont lus
-directement sur la blockchain, incidents compris, sans compte ni MetaMask.
+Le consommateur saisit le numéro du lot ou scanne le QR code. La fiche (variété, délégation,
+campagne, catégorie qualité) et le parcours sont lus directement sur la blockchain, incidents
+et analyses de laboratoire compris, sans compte ni MetaMask.
 
 ![Parcours d'un lot, de l'huilerie à l'épicerie](docs/captures/tracabilite.png)
 
 ### Espace producteur
 
 Chaque acteur voit un espace adapté au rôle enregistré dans le contrat, avec une aide
-« Comment faire ? » pas à pas.
+« Comment faire ? » pas à pas. L'huilerie saisit la variété et la délégation des oliveraies ;
+la case de l'indication de provenance de Monastir ne s'active que si le lot y a droit.
 
-![Espace de l'huilerie : nouveau lot et lots détenus](docs/captures/producteur.png)
+![Espace de l'huilerie : fiche produit et lots détenus](docs/captures/producteur.png)
+
+### Espace laboratoire
+
+Le laboratoire reporte les résultats de son rapport. La catégorie (vierge extra, vierge ou
+lampante) est calculée par le contrat dès la saisie, avec les mesures hors limites.
+
+![Espace du laboratoire : nouvelle analyse et catégorie calculée](docs/captures/laboratoire.png)
 
 <table>
   <tr>
@@ -57,21 +66,21 @@ Chaque acteur voit un espace adapté au rôle enregistré dans le contrat, avec 
   </tr>
   <tr>
     <td align="center"><b>Division d'un lot</b> : mise en bouteille ou reconditionnement, avec contrôle des quantités.</td>
-    <td align="center"><b>Étiquette QR</b> : à imprimer et coller sur les bouteilles. Le QR ouvre le parcours public.</td>
+    <td align="center"><b>Étiquette QR</b> : variété, catégorie qualité et QR code vers le parcours public.</td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/captures/administration.png" alt="Gestion des participants par l'administrateur"></td>
     <td width="50%"><img src="docs/captures/guide.png" alt="Guide d'utilisation intégré"></td>
   </tr>
   <tr>
-    <td align="center"><b>Administration</b> : enregistrement des acteurs, activation et désactivation.</td>
+    <td align="center"><b>Administration</b> : acteurs de la filière et délégations de l'indication de provenance.</td>
     <td align="center"><b>Guide d'utilisation</b> : rôles, MetaMask, statuts et questions fréquentes.</td>
   </tr>
 </table>
 
 <p align="center">
   <img src="docs/captures/mobile.png" alt="Vérification d'un lot sur téléphone" width="300"><br>
-  <b>Sur téléphone</b> : la page ouverte par le QR code.
+  <b>Sur téléphone</b> : la page ouverte par le QR code, ici un lot sous indication de provenance.
 </p>
 
 ## Architecture
